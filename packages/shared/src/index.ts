@@ -13,5 +13,6 @@ export * from "./lists";
 export * from "./me";
 export * from "./members";
 export * from "./projects";
+export * from "./redirect";
 export * from "./semesters";
 export * from "./email-templates";
