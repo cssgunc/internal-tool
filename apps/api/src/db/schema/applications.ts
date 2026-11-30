@@ -44,6 +44,14 @@ export const assignmentStatus = pgEnum("assignment_status", ASSIGNMENT_STATUSES)
 
 export type SubmissionAnswers = Record<string, unknown>;
 
+// A recruiting email the provider rejected, kept so a superuser can resend it.
+// Invites store the login instead of the link, since resending makes a fresh link.
+export type FailedRecipient = {
+  email: string;
+  vars: Record<string, string>;
+  inviteUserId?: string;
+};
+
 export const forms = pgTable(
   "forms",
   {
@@ -173,6 +181,11 @@ export const emailSends = pgTable(
     // NULL = system (invites, resets).
     sentBy: uuid("sent_by").references(() => members.id, { onDelete: "set null" }),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+    // Emails the provider rejected, until they're resent (TDD 3.2: sends are retryable).
+    failedRecipients: jsonb("failed_recipients")
+      .$type<FailedRecipient[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("email_sends_semester_kind_idx").on(t.semesterId, t.kind)]

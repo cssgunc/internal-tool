@@ -2,13 +2,13 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { ExecRoundDoneResponse, RecruitingPreview } from "@internal-tool/shared";
 import type { db } from "../db";
 import { forms, memberPositions, members, positions, semesters, submissions } from "../db/schema";
-import { recordEmailSend, sendToAll } from "../email/batch";
+import { recordEmailSend, saveFailures, sendToAll } from "../email/batch";
 import type { sendEmail } from "../email";
 import { ApiError } from "../lib/errors";
 import { memberForSubmission } from "./applicant-members";
 import { recordAudit } from "./audit";
 import type { AuditActor } from "./audit";
-import { ensureLogin, sendInvite } from "./invites";
+import { sendInviteBatch } from "./invites";
 
 // Exec round done (TDD 2.3 Exec Round): locks exec decisions, emails the candidates who
 // weren't selected, invites newly selected execs who have no account, and opens the
@@ -69,7 +69,9 @@ function plan(applicants: Applicant[]) {
   // "Newly selected execs without an account" (TDD 2.3).
   const toInvite = selected.filter((a) => !a.memberUserId);
   const withoutPosition = selected.filter((a) => !a.hasExecPosition);
-  return { rejected, selected, undecided, toInvite, withoutPosition };
+  // Would get a rejection email while holding an exec position.
+  const rejectedWithPosition = rejected.filter((a) => a.hasExecPosition);
+  return { rejected, selected, undecided, toInvite, withoutPosition, rejectedWithPosition };
 }
 
 const names = (list: Applicant[]) =>
@@ -85,7 +87,7 @@ export async function previewExecRound(
 ): Promise<RecruitingPreview> {
   const conn = await getDatabase(database);
   const semester = await loadSemester(semesterId, conn);
-  const { rejected, toInvite, undecided, withoutPosition } = plan(
+  const { rejected, toInvite, undecided, withoutPosition, rejectedWithPosition } = plan(
     await execApplicants(semesterId, conn)
   );
   const blockers: string[] = [];
@@ -93,6 +95,11 @@ export async function previewExecRound(
   if (undecided.length > 0) {
     blockers.push(
       `${undecided.length} exec application(s) still need a decision (Selected or Not selected): ${names(undecided)}.`
+    );
+  }
+  if (rejectedWithPosition.length > 0) {
+    blockers.push(
+      `${rejectedWithPosition.length} candidate(s) marked Not selected still hold an exec position: ${names(rejectedWithPosition)}. Remove the position or select them.`
     );
   }
   const warnings =
@@ -123,7 +130,7 @@ export async function execRoundDone(
 ): Promise<ExecRoundDoneResponse> {
   const conn = await getDatabase(options.database);
 
-  const { rejected, toInvite } = await conn.transaction(async (tx) => {
+  const { rejected, toInvite, sendIds } = await conn.transaction(async (tx) => {
     const [semester] = await tx
       .select({ execRoundDoneAt: semesters.execRoundDoneAt })
       .from(semesters)
@@ -140,6 +147,13 @@ export async function execRoundDone(
         409,
         "CONFLICT",
         `${result.undecided.length} exec application(s) still need a decision.`
+      );
+    }
+    if (result.rejectedWithPosition.length > 0) {
+      throw new ApiError(
+        409,
+        "CONFLICT",
+        "A candidate marked Not selected still holds an exec position."
       );
     }
 
@@ -169,18 +183,20 @@ export async function execRoundDone(
           )
         );
     }
-    await recordEmailSend(tx, {
-      semesterId,
-      kind: "exec_rejection",
-      recipientCount: result.rejected.length,
-      sentBy: actor.memberId,
-    });
-    await recordEmailSend(tx, {
-      semesterId,
-      kind: "invite",
-      recipientCount: invitees.length,
-      sentBy: actor.memberId,
-    });
+    const sendIds = {
+      rejection: await recordEmailSend(tx, {
+        semesterId,
+        kind: "exec_rejection",
+        recipientCount: result.rejected.length,
+        sentBy: actor.memberId,
+      }),
+      invite: await recordEmailSend(tx, {
+        semesterId,
+        kind: "invite",
+        recipientCount: invitees.length,
+        sentBy: actor.memberId,
+      }),
+    };
     await recordAudit(
       {
         actor,
@@ -195,18 +211,22 @@ export async function execRoundDone(
       },
       tx
     );
-    return { rejected: result.rejected, toInvite: invitees };
+    return { rejected: result.rejected, toInvite: invitees, sendIds };
   });
 
-  // Emails go out after the commit, so a provider failure never undoes the round.
-  let failed = await sendToAll(
+  // Emails go out after the commit, so a provider failure never undoes the round. Failed
+  // sends are kept on their email_sends row for POST .../recruiting/resend.
+  const failedRejections = await sendToAll(
     "exec_rejection",
     rejected.map((a) => ({ email: a.email, vars: { firstName: a.firstName } })),
     options.send
   );
-  for (const { memberId, applicant } of toInvite) {
-    const userId = await ensureLogin({ ...applicant, id: memberId, userId: null }, conn);
-    if (!(await sendInvite(userId, applicant, { send: options.send }))) failed++;
-  }
-  return { execRejections: rejected.length, invited: toInvite.length, failed };
+  await saveFailures(sendIds.rejection, failedRejections, conn);
+  const failedInvites = await sendInviteBatch(toInvite, { database: conn, send: options.send });
+  await saveFailures(sendIds.invite, failedInvites, conn);
+  return {
+    execRejections: rejected.length,
+    invited: toInvite.length,
+    failed: failedRejections.length + failedInvites.length,
+  };
 }

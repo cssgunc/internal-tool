@@ -1,5 +1,7 @@
 import {
+  emailSendListSchema,
   execRoundDoneResponseSchema,
+  resendFailedResponseSchema,
   recruitingPreviewQuerySchema,
   recruitingPreviewSchema,
 } from "@internal-tool/shared";
@@ -9,6 +11,7 @@ import { ApiError } from "../lib/errors";
 import type { AppEnv } from "../lib/session";
 import { validate } from "../lib/validation";
 import { auditActor, requireAccess } from "../middleware/access";
+import { listEmailSends, resendFailedEmails } from "../services/email-retries";
 import { execRoundDone, previewExecRound } from "../services/exec-round";
 
 function semesterId(value: string): string {
@@ -38,4 +41,12 @@ export const recruitingRoutes = new Hono<AppEnv>()
   .post("/:id/recruiting/exec-done", requireAccess("superuser"), async (c) => {
     const result = await execRoundDone(semesterId(c.req.param("id")), auditActor(c));
     return c.json(execRoundDoneResponseSchema.parse(result), 200);
+  })
+  .get("/:id/recruiting/sends", requireAccess("superuser"), async (c) => {
+    const list = await listEmailSends(semesterId(c.req.param("id")));
+    return c.json(emailSendListSchema.parse(list), 200);
+  })
+  .post("/:id/recruiting/resend", requireAccess("superuser"), async (c) => {
+    const result = await resendFailedEmails(semesterId(c.req.param("id")), auditActor(c));
+    return c.json(resendFailedResponseSchema.parse(result), 200);
   });

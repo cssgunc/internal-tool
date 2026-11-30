@@ -1,0 +1,1 @@
+ALTER TABLE "email_sends" ADD COLUMN "failed_recipients" jsonb DEFAULT '[]'::jsonb NOT NULL;

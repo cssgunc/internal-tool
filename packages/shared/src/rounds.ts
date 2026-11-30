@@ -29,3 +29,26 @@ export const execRoundDoneResponseSchema = z.object({
   failed: z.number().int(),
 });
 export type ExecRoundDoneResponse = z.infer<typeof execRoundDoneResponseSchema>;
+
+// GET /semesters/:id/recruiting/sends (superuser): the recruiting emails already sent,
+// with how many the provider rejected.
+export const emailSendListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(EMAIL_KINDS),
+      recipientCount: z.number().int(),
+      failedCount: z.number().int(),
+      sentAt: z.iso.datetime({ offset: true }),
+    })
+  ),
+  total: z.number().int(),
+});
+export type EmailSendList = z.infer<typeof emailSendListSchema>;
+
+// POST /semesters/:id/recruiting/resend (superuser): retries the failed emails.
+export const resendFailedResponseSchema = z.object({
+  retried: z.number().int(),
+  stillFailed: z.number().int(),
+});
+export type ResendFailedResponse = z.infer<typeof resendFailedResponseSchema>;

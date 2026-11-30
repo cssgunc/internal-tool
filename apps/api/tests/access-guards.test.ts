@@ -39,6 +39,8 @@ const routes: { method: string; path: string; level: "member" | "exec" | "superu
     level: "superuser",
   },
   { method: "POST", path: `/semesters/${memberId}/recruiting/exec-done`, level: "superuser" },
+  { method: "GET", path: `/semesters/${memberId}/recruiting/sends`, level: "superuser" },
+  { method: "POST", path: `/semesters/${memberId}/recruiting/resend`, level: "superuser" },
 ];
 
 function request(member: AccessMember | null, method: string, path: string) {
