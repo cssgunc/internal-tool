@@ -144,6 +144,14 @@ export default function RecruitmentPage() {
         >
           Review applications →
         </Link>
+        {data.semester.execRoundDoneAt && (
+          <Link
+            href="/recruitment/project-round"
+            className="ml-6 text-sm font-semibold text-navy hover:underline"
+          >
+            Project round →
+          </Link>
+        )}
       </p>
 
       <section aria-labelledby="counts-heading">

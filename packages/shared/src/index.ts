@@ -20,3 +20,4 @@ export * from "./applications";
 export * from "./recruiting";
 export * from "./submissions";
 export * from "./rounds";
+export * from "./project-round";
