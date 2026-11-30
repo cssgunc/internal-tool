@@ -7,6 +7,21 @@ import {
   type ProjectPool,
   type ProjectPoolItem,
 } from "@internal-tool/shared";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
 import { ROLE_LABELS, TRACK_LABELS } from "@/lib/labels";
@@ -71,16 +86,15 @@ export default function ProjectRoundPage() {
     return (
       <main className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="text-2xl font-bold text-navy">Project round</h1>
-        <p
-          role={state.status === "error" ? "alert" : "status"}
-          className={`mt-4 rounded-lg border p-4 text-sm ${
-            state.status === "error"
-              ? "border-red-200 bg-red-50 text-red-700"
-              : "border-neutral-200 bg-neutral-50 text-neutral-700"
-          }`}
-        >
-          {state.message}
-        </p>
+        {state.status === "error" ? (
+          <Alert variant="destructive" className="mt-4">
+            <AlertDescription>{state.message}</AlertDescription>
+          </Alert>
+        ) : (
+          <Alert role="status" className="mt-4">
+            <AlertDescription>{state.message}</AlertDescription>
+          </Alert>
+        )}
       </main>
     );
   }
@@ -122,61 +136,58 @@ export default function ProjectRoundPage() {
   return (
     <main className="mx-auto max-w-7xl px-4 py-8">
       <h1 className="text-2xl font-bold text-navy">Project round</h1>
-      <p className="mt-1 text-sm text-neutral-600">
+      <p className="mt-1 text-sm text-muted-foreground">
         PMs and Lead Engineers pick the applicants they want. Every project&apos;s picks are
         visible; applicants picked by more than one project are highlighted for the draft meeting.
         {contested > 0 && <strong className="ml-1 text-amber-800">{contested} contested.</strong>}
       </p>
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-neutral-200">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-100 text-neutral-700">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Applicant</th>
-              <th className="px-4 py-3 font-semibold">Avg score</th>
+      <div className="mt-6 rounded-xl border">
+        <Table>
+          <TableHeader className="bg-muted/60">
+            <TableRow>
+              <TableHead>Applicant</TableHead>
+              <TableHead>Avg score</TableHead>
               {pool.projects.map((project) => (
-                <th key={project.id} className="px-4 py-3 text-center font-semibold">
+                <TableHead key={project.id} className="text-center">
                   {project.name}
-                </th>
+                </TableHead>
               ))}
-              <th className="px-4 py-3 font-semibold">Assignment</th>
-              <th className="px-4 py-3">
+              <TableHead>Assignment</TableHead>
+              <TableHead>
                 <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {pool.items.map((item) => (
               <Fragment key={item.id}>
-                <tr
+                <TableRow
                   data-contested={item.isContested || undefined}
-                  className={`border-t border-neutral-200 ${item.isContested ? "bg-amber-50" : ""}`}
+                  className={item.isContested ? "bg-amber-50 hover:bg-amber-100/70" : undefined}
                 >
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-navy">
+                  <TableCell>
+                    <div className="flex items-center gap-2 font-medium text-navy">
                       {item.firstName} {item.lastName}
                       {item.isContested && (
-                        <span className="ml-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900">
-                          Contested
-                        </span>
+                        <Badge className="bg-amber-200 text-amber-900">Contested</Badge>
                       )}
                     </div>
-                    <div className="text-xs text-neutral-500">
+                    <div className="text-xs text-muted-foreground">
                       {item.formKey === "returning"
                         ? "Returning"
                         : item.track && TRACK_LABELS[item.track]}
                       {item.rolePreference && ` · ${ROLE_LABELS[item.rolePreference]}`}
                       {item.attended && " · ✓ attended"}
                     </div>
-                  </td>
-                  <td className="px-4 py-3">{item.averageScore ?? "—"}</td>
+                  </TableCell>
+                  <TableCell>{item.averageScore ?? "—"}</TableCell>
                   {pool.projects.map((project) => {
                     const pick = item.picks.find((p) => p.projectId === project.id);
                     const canPick = pool.myProjectIds.includes(project.id);
                     return (
-                      <td key={project.id} className="px-4 py-3 text-center">
-                        <input
-                          type="checkbox"
+                      <TableCell key={project.id} className="text-center">
+                        <Checkbox
                           checked={Boolean(pick)}
                           disabled={!canPick}
                           title={
@@ -187,13 +198,12 @@ export default function ProjectRoundPage() {
                                 : "Only this project's PM or Lead Engineer can pick"
                           }
                           aria-label={`${project.name} pick for ${item.firstName} ${item.lastName}`}
-                          onChange={() => void togglePick(item, project.id, Boolean(pick))}
-                          className="h-4 w-4 accent-navy disabled:opacity-60"
+                          onCheckedChange={() => void togglePick(item, project.id, Boolean(pick))}
                         />
-                      </td>
+                      </TableCell>
                     );
                   })}
-                  <td className="px-4 py-3">
+                  <TableCell>
                     {item.assignment ? (
                       <span>
                         {ASSIGNMENT_LABELS[item.assignment.status]}
@@ -201,53 +211,57 @@ export default function ProjectRoundPage() {
                           ` · ${projectName(item.assignment.projectId)}`}
                       </span>
                     ) : (
-                      <span className="text-neutral-500">Unassigned</span>
+                      <span className="text-muted-foreground">Unassigned</span>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => setEditing(editing === item.id ? null : item.id)}
-                      className="rounded-lg border border-neutral-300 px-3 py-1 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
                     >
                       {editing === item.id ? "Close" : "Assign…"}
-                    </button>
-                  </td>
-                </tr>
+                    </Button>
+                  </TableCell>
+                </TableRow>
                 {editing === item.id && (
-                  <tr className="border-t border-neutral-100 bg-neutral-50">
-                    <td colSpan={pool.projects.length + 4} className="px-4 py-4">
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableCell
+                      colSpan={pool.projects.length + 4}
+                      className="py-4 whitespace-normal"
+                    >
                       <AssignmentEditor
                         item={item}
                         pool={pool}
                         onSave={(body) => saveAssignment(item, body)}
                       />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )}
                 {rowError?.id === item.id && (
-                  <tr>
-                    <td colSpan={pool.projects.length + 4} className="px-4 pb-3">
-                      <p role="alert" className="text-sm text-red-600">
+                  <TableRow>
+                    <TableCell colSpan={pool.projects.length + 4}>
+                      <p role="alert" className="text-sm text-destructive">
                         {rowError.message}
                       </p>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )}
               </Fragment>
             ))}
             {pool.items.length === 0 && (
-              <tr>
-                <td
+              <TableRow>
+                <TableCell
                   colSpan={pool.projects.length + 4}
-                  className="px-4 py-8 text-center text-neutral-500"
+                  className="py-8 text-center text-muted-foreground"
                 >
                   No one is in the project pool.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </main>
   );
@@ -303,90 +317,90 @@ function AssignmentEditor({
         void submit();
       }}
     >
-      <label className="text-sm font-medium text-neutral-800">
-        Project
-        <select
+      <div className="space-y-1.5">
+        <Label htmlFor={`${item.id}-project`}>Project</Label>
+        <NativeSelect
+          id={`${item.id}-project`}
+          className="w-full"
           value={projectId}
           onChange={(e) => setProjectId(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm"
         >
           {pool.projects.map((project) => (
-            <option key={project.id} value={project.id}>
+            <NativeSelectOption key={project.id} value={project.id}>
               {project.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </label>
-      <label className="text-sm font-medium text-neutral-800">
-        Status
-        <select
+        </NativeSelect>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${item.id}-status`}>Status</Label>
+        <NativeSelect
+          id={`${item.id}-status`}
+          className="w-full"
           value={status}
           onChange={(e) => setStatus(e.target.value as AssignmentRequest["status"])}
-          className="mt-1 block w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm"
         >
-          <option value="assigned">Assigned</option>
-          <option value="confirmed">Confirmed</option>
-        </select>
-      </label>
+          <NativeSelectOption value="assigned">Assigned</NativeSelectOption>
+          <NativeSelectOption value="confirmed">Confirmed</NativeSelectOption>
+        </NativeSelect>
+      </div>
       {status === "confirmed" && (
-        <label className="text-sm font-medium text-neutral-800">
-          Position
-          <select
+        <div className="space-y-1.5">
+          <Label htmlFor={`${item.id}-position`}>Position</Label>
+          <NativeSelect
+            id={`${item.id}-position`}
+            className="w-full"
             value={positionId}
             onChange={(e) => setPositionId(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm"
           >
             {pool.positions.map((position) => (
-              <option key={position.id} value={position.id}>
+              <NativeSelectOption key={position.id} value={position.id}>
                 {position.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </div>
       )}
       {status === "confirmed" && isDeveloper && (
-        <label className="text-sm font-medium text-neutral-800">
-          Subrole
-          <select
+        <div className="space-y-1.5">
+          <Label htmlFor={`${item.id}-subrole`}>Subrole</Label>
+          <NativeSelect
+            id={`${item.id}-subrole`}
+            className="w-full"
             value={devSubrole}
             onChange={(e) => setDevSubrole(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm"
           >
-            <option value="">None</option>
+            <NativeSelectOption value="">None</NativeSelectOption>
             {DEV_SUBROLES.map((subrole) => (
-              <option key={subrole} value={subrole}>
+              <NativeSelectOption key={subrole} value={subrole}>
                 {subrole.charAt(0).toUpperCase() + subrole.slice(1)}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </div>
       )}
-      <label className="text-sm font-medium text-neutral-800 md:col-span-5">
-        Interview notes (optional)
-        <textarea
+      <div className="space-y-1.5 md:col-span-5">
+        <Label htmlFor={`${item.id}-notes`}>Interview notes (optional)</Label>
+        <Textarea
+          id={`${item.id}-notes`}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          className="mt-1 block w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm"
         />
-      </label>
+      </div>
       <div className="flex gap-2 md:col-span-5">
-        <button
-          type="submit"
-          disabled={saving || !projectId}
-          className="rounded-lg bg-navy px-4 py-1.5 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-60"
-        >
+        <Button type="submit" disabled={saving || !projectId}>
           Save
-        </button>
+        </Button>
         {current && current.status !== "dropped" && (
-          <button
+          <Button
             type="button"
+            variant="destructive"
             disabled={saving}
             onClick={() => void submit("dropped")}
-            className="rounded-lg border border-red-300 px-4 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50"
           >
             Drop
-          </button>
+          </Button>
         )}
       </div>
     </form>
