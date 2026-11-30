@@ -2,6 +2,7 @@ import {
   emailSendListSchema,
   execRoundDoneResponseSchema,
   resendFailedResponseSchema,
+  recruitingDoneResponseSchema,
   recruitingPreviewQuerySchema,
   recruitingPreviewSchema,
 } from "@internal-tool/shared";
@@ -13,6 +14,7 @@ import { validate } from "../lib/validation";
 import { auditActor, requireAccess } from "../middleware/access";
 import { listEmailSends, resendFailedEmails } from "../services/email-retries";
 import { execRoundDone, previewExecRound } from "../services/exec-round";
+import { previewRecruitingDone, recruitingDone } from "../services/recruiting-done";
 
 function semesterId(value: string): string {
   if (!z.uuid().safeParse(value).success) {
@@ -30,12 +32,9 @@ export const recruitingRoutes = new Hono<AppEnv>()
     async (c) => {
       const id = semesterId(c.req.param("id"));
       const { step } = c.req.valid("query");
-      if (step !== "exec") {
-        throw new ApiError(400, "VALIDATION", "Only step=exec is supported so far.", {
-          step: "Use exec.",
-        });
-      }
-      return c.json(recruitingPreviewSchema.parse(await previewExecRound(id)), 200);
+      const preview =
+        step === "exec" ? await previewExecRound(id) : await previewRecruitingDone(id);
+      return c.json(recruitingPreviewSchema.parse(preview), 200);
     }
   )
   .post("/:id/recruiting/exec-done", requireAccess("superuser"), async (c) => {
@@ -49,4 +48,8 @@ export const recruitingRoutes = new Hono<AppEnv>()
   .post("/:id/recruiting/resend", requireAccess("superuser"), async (c) => {
     const result = await resendFailedEmails(semesterId(c.req.param("id")), auditActor(c));
     return c.json(resendFailedResponseSchema.parse(result), 200);
+  })
+  .post("/:id/recruiting/done", requireAccess("superuser"), async (c) => {
+    const result = await recruitingDone(semesterId(c.req.param("id")), auditActor(c));
+    return c.json(recruitingDoneResponseSchema.parse(result), 200);
   });

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AcceptAllButton } from "./AcceptAllButton";
 import { ConfirmStepModal } from "./ConfirmStepModal";
 
-type Action = "exec_done";
+type Action = "exec_done" | "recruiting_done";
 
 // Shortcuts to the current stage's recruiting buttons, shown only to the people who can
 // use them (TDD 2.3 Recruiting Overview).
@@ -36,6 +36,25 @@ export function StageActions({
     return (await res.json()) as RecruitingPreview;
   }, [semester.id]);
 
+  const loadAllPreview = useCallback(async (): Promise<RecruitingPreview> => {
+    const res = await api.api.v1.semesters[":id"].recruiting.preview.$get({
+      param: { id: semester.id },
+      query: { step: "all" },
+    });
+    if (!res.ok) throw new Error(await errorMessage(res));
+    return (await res.json()) as RecruitingPreview;
+  }, [semester.id]);
+
+  const confirmRecruitingDone = useCallback(async () => {
+    const res = await api.api.v1.semesters[":id"].recruiting.done.$post({
+      param: { id: semester.id },
+    });
+    if (!res.ok) throw new Error(await errorMessage(res));
+    const body = await res.json();
+    if (!("rejected" in body)) throw new Error("Unexpected response.");
+    return `Recruiting done. Sent ${body.invited} invite(s), ${body.returnerCongrats} returner congrats, ${body.educationCongrats} education congrats and ${body.rejected} rejection(s).`;
+  }, [semester.id]);
+
   const confirmExecDone = useCallback(async () => {
     const res = await api.api.v1.semesters[":id"].recruiting["exec-done"].$post({
       param: { id: semester.id },
@@ -51,7 +70,9 @@ export function StageActions({
 
   const showExecDone = isSuperuser && !semester.execRoundDoneAt;
   const showAcceptAll = isExec && !semester.recruitingDoneAt;
-  if (!showExecDone && !showAcceptAll) return null;
+  const showRecruitingDone =
+    isSuperuser && Boolean(semester.execRoundDoneAt) && !semester.recruitingDoneAt;
+  if (!showExecDone && !showAcceptAll && !showRecruitingDone) return null;
 
   return (
     <section aria-labelledby="actions-heading">
@@ -70,6 +91,19 @@ export function StageActions({
           </Button>
         )}
         {showAcceptAll && <AcceptAllButton semesterId={semester.id} onDone={onChanged} />}
+        {showRecruitingDone && (
+          <button
+            type="button"
+            onClick={() => setOpen("recruiting_done")}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${
+              stage === "project_round"
+                ? "bg-navy text-white hover:bg-navy/90"
+                : "border border-neutral-300 text-neutral-800 hover:bg-neutral-50"
+            }`}
+          >
+            Recruiting done…
+          </button>
+        )}
       </div>
 
       {open === "exec_done" && (
@@ -79,6 +113,19 @@ export function StageActions({
           confirmLabel="Exec round done"
           loadPreview={loadExecPreview}
           onConfirm={confirmExecDone}
+          onClose={(changed) => {
+            setOpen(null);
+            if (changed) onChanged();
+          }}
+        />
+      )}
+      {open === "recruiting_done" && (
+        <ConfirmStepModal
+          title="Recruiting done"
+          description="Press this once every project's team is set. Confirmed applicants get their positions, unplaced Both and Education applicants become Education Students, everyone else is rejected, and all result emails go out. This can't be undone."
+          confirmLabel="Recruiting done"
+          loadPreview={loadAllPreview}
+          onConfirm={confirmRecruitingDone}
           onClose={(changed) => {
             setOpen(null);
             if (changed) onChanged();

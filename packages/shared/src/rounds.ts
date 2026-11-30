@@ -58,3 +58,11 @@ export const resendFailedResponseSchema = z.object({
   stillFailed: z.number().int(),
 });
 export type ResendFailedResponse = z.infer<typeof resendFailedResponseSchema>;
+// POST /semesters/:id/recruiting/done (TDD 3.2 example).
+export const recruitingDoneResponseSchema = z.object({
+  invited: z.number().int(),
+  returnerCongrats: z.number().int(),
+  educationCongrats: z.number().int(),
+  rejected: z.number().int(),
+});
+export type RecruitingDoneResponse = z.infer<typeof recruitingDoneResponseSchema>;
