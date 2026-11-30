@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { PasswordInput } from "./PasswordInput";
 
 interface SetPasswordFormProps {
   onSuccess?: () => void;
@@ -142,17 +143,16 @@ export function SetPasswordForm({ onSuccess }: SetPasswordFormProps) {
           New password
         </label>
         <div className="mt-1">
-          <input
+          <PasswordInput
             id="new-password"
             name="newPassword"
-            type="password"
             autoComplete="new-password"
             required
             minLength={8}
             disabled={isLoading}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="block w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-navy focus:ring-1 focus:ring-navy focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500 sm:text-sm"
+            className="h-10 sm:text-sm"
           />
         </div>
         <p className="mt-1 text-xs text-neutral-500">Must be at least 8 characters long.</p>
@@ -163,17 +163,16 @@ export function SetPasswordForm({ onSuccess }: SetPasswordFormProps) {
           Confirm password
         </label>
         <div className="mt-1">
-          <input
+          <PasswordInput
             id="confirm-password"
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
             required
             minLength={8}
             disabled={isLoading}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="block w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-navy focus:ring-1 focus:ring-navy focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500 sm:text-sm"
+            className="h-10 sm:text-sm"
           />
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSafeRedirectPath } from "@internal-tool/shared";
+import { PasswordInput } from "./PasswordInput";
 
 interface SignInFormProps {
   onSuccess?: (destination: string) => void;
@@ -102,16 +103,15 @@ export function SignInForm({ onSuccess }: SignInFormProps) {
           Password
         </label>
         <div className="mt-1">
-          <input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="current-password"
             required
             disabled={isLoading}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="block w-full rounded-lg border border-neutral-300 px-3 py-2 text-neutral-900 shadow-sm placeholder:text-neutral-400 focus:border-navy focus:ring-1 focus:ring-navy focus:outline-none disabled:bg-neutral-100 disabled:text-neutral-500 sm:text-sm"
+            className="h-10 sm:text-sm"
           />
         </div>
       </div>

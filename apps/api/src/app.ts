@@ -17,6 +17,7 @@ import { createInterestMeetingRoutes, createPublicCheckinRoutes } from "./routes
 import { createInterestMeetingService } from "./services/interest-meetings";
 import type { InterestMeetingService } from "./services/interest-meetings";
 import { createPublicInterestRoutes } from "./routes/public-interest";
+import { createPublicFormRoutes } from "./routes/public-forms";
 import { createInterestService } from "./services/interest";
 import type { InterestService } from "./services/interest";
 import { createProjectsService } from "./services/projects";
@@ -37,6 +38,7 @@ export function createApp({
   projectsService = createProjectsService(),
   memberLoader = loadMember,
   interestLimiter,
+  applicationLimiter,
 }: {
   meetingService?: InterestMeetingService;
   interestService?: InterestService;
@@ -44,6 +46,7 @@ export function createApp({
   // Tests swap in fixedMember(...) to make requests as a given member.
   memberLoader?: MiddlewareHandler;
   interestLimiter?: MiddlewareHandler;
+  applicationLimiter?: MiddlewareHandler;
 } = {}) {
   return new Hono<AppEnv>()
     .onError(handleError)
@@ -61,6 +64,7 @@ export function createApp({
     .route("/interest-meetings", createInterestMeetingRoutes(meetingService))
     .route("/public/checkin", createPublicCheckinRoutes(meetingService))
     .route("/public/interest", createPublicInterestRoutes(interestService, interestLimiter))
+    .route("/public/forms", createPublicFormRoutes(applicationLimiter))
     .route("/audit-log", auditLogRoutes)
     .route("/email-templates", emailTemplateRoutes);
 }

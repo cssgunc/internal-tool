@@ -1,18 +1,36 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   filterVisibleAnswers,
   isSectionVisible,
   validateAnswers,
   type FormDefinition,
   type FormField,
+  type FormSection,
   type ValidationErrors,
 } from "@internal-tool/shared";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 
 interface FormRendererProps {
   definition: FormDefinition;
-  onSubmitSuccess?: (answers: Record<string, unknown>) => void;
+  // "paged" shows one visible section at a time with Back/Next (the public applications,
+  // Figma Fa26 wireframes); "all" shows every section at once.
+  mode?: "all" | "paged";
+  // Called with the visible answers once they pass validation. Without it, the
+  // renderer shows the validated payload (the /dev/forms sandbox).
+  onSubmit?: (answers: Record<string, unknown>) => void | Promise<void>;
+  // Field errors from the server, keyed by field id.
+  serverErrors?: ValidationErrors;
+  submitting?: boolean;
+  submitLabel?: string;
+  // Shown above the submit button on the last page (e.g. Turnstile and the honeypot).
+  footer?: React.ReactNode;
 }
 
 const SUPPORTED_TYPES = new Set([
@@ -25,19 +43,62 @@ const SUPPORTED_TYPES = new Set([
   "multi_select",
 ]);
 
+// Selects with this many options or fewer render as pill buttons, like the track
+// choice in the Figma wireframe.
+const MAX_PILL_OPTIONS = 4;
+
 // What applicants see for an option; the stored value can be a database enum value.
 function optionLabel(field: FormField, option: string) {
   return field.optionLabels?.[option] ?? option;
 }
 
-export function FormRenderer({ definition, onSubmitSuccess }: FormRendererProps) {
+function countWords(value: string): number {
+  const trimmed = value.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+export function FormRenderer({
+  definition,
+  mode = "all",
+  onSubmit,
+  serverErrors,
+  submitting = false,
+  submitLabel = "Submit",
+  footer,
+}: FormRendererProps) {
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [submittedPayload, setSubmittedPayload] = useState<Record<string, unknown> | null>(null);
+  const [page, setPage] = useState(0);
+
+  const visibleSections = useMemo(
+    () => definition.sections.filter((section) => isSectionVisible(section, answers)),
+    [definition, answers]
+  );
+  const lastPage = Math.max(visibleSections.length - 1, 0);
+  const currentPage = Math.min(page, lastPage);
+  const shownSections =
+    mode === "paged" ? visibleSections.slice(currentPage, currentPage + 1) : visibleSections;
+  const isLastPage = mode === "all" || currentPage === lastPage;
+
+  // When a new set of server errors arrives, show them, and in paged mode jump to the
+  // first page that has one. Done during render rather than in an effect.
+  const [shownServerErrors, setShownServerErrors] = useState(serverErrors);
+  if (serverErrors !== shownServerErrors) {
+    setShownServerErrors(serverErrors);
+    if (serverErrors && Object.keys(serverErrors).length > 0) {
+      setErrors(serverErrors);
+      if (mode === "paged") {
+        const index = visibleSections.findIndex((section) =>
+          section.fields.some((field) => field.id in serverErrors)
+        );
+        if (index >= 0) setPage(index);
+      }
+    }
+  }
 
   const handleFieldChange = (fieldId: string, value: unknown) => {
     setAnswers((prev) => ({ ...prev, [fieldId]: value }));
-
     if (errors[fieldId]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -47,20 +108,46 @@ export function FormRenderer({ definition, onSubmitSuccess }: FormRendererProps)
     }
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const result = validateAnswers(definition, answers);
+  const validateSections = (sections: FormSection[]) =>
+    validateAnswers({ ...definition, sections }, answers);
 
+  const handleNext = () => {
+    const section = visibleSections[currentPage];
+    if (!section) return;
+    const result = validateSections([section]);
+    if (!result.success) {
+      setErrors(result.errors);
+      return;
+    }
+    setErrors({});
+    setPage(currentPage + 1);
+    window.scrollTo?.({ top: 0 });
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!isLastPage) {
+      handleNext();
+      return;
+    }
+    const result = validateAnswers(definition, answers);
     if (!result.success) {
       setErrors(result.errors);
       setSubmittedPayload(null);
-    } else {
-      setErrors({});
-      const cleanedAnswers = filterVisibleAnswers(definition, answers);
-      setSubmittedPayload(cleanedAnswers);
-      if (onSubmitSuccess) {
-        onSubmitSuccess(cleanedAnswers);
+      if (mode === "paged") {
+        const index = visibleSections.findIndex((section) =>
+          section.fields.some((field) => field.id in result.errors)
+        );
+        if (index >= 0) setPage(index);
       }
+      return;
+    }
+    setErrors({});
+    const cleanedAnswers = filterVisibleAnswers(definition, answers);
+    if (onSubmit) {
+      await onSubmit(cleanedAnswers);
+    } else {
+      setSubmittedPayload(cleanedAnswers);
     }
   };
 
@@ -77,12 +164,6 @@ export function FormRenderer({ definition, onSubmitSuccess }: FormRendererProps)
     const value = typeof answer === "string" || typeof answer === "number" ? String(answer) : "";
     const hasError = Boolean(errors[field.id]);
     const errorId = `${field.id}-error`;
-    const baseClasses =
-      "mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm transition-colors focus:outline-none";
-    const statusClasses = hasError
-      ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-      : "border-gray-300 focus:border-blue-600 focus:ring-1 focus:ring-blue-600";
-
     const commonProps = {
       id: field.id,
       name: field.id,
@@ -90,12 +171,13 @@ export function FormRenderer({ definition, onSubmitSuccess }: FormRendererProps)
       "aria-required": field.required,
       "aria-invalid": hasError,
       "aria-describedby": hasError ? errorId : undefined,
-      className: `${baseClasses} ${statusClasses}`,
+      // shadcn inputs style aria-invalid themselves.
+      className: "mt-1.5 h-10 text-base md:text-sm",
     };
 
     if (field.type === "short_text" || field.type === "email" || field.type === "url") {
       return (
-        <input
+        <Input
           {...commonProps}
           type={field.type === "short_text" ? "text" : field.type}
           maxLength={field.maxLength}
@@ -107,7 +189,7 @@ export function FormRenderer({ definition, onSubmitSuccess }: FormRendererProps)
 
     if (field.type === "number") {
       return (
-        <input
+        <Input
           {...commonProps}
           type="number"
           inputMode="numeric"
@@ -125,13 +207,26 @@ export function FormRenderer({ definition, onSubmitSuccess }: FormRendererProps)
 
     if (field.type === "long_text") {
       return (
-        <textarea
-          {...commonProps}
-          rows={4}
-          maxLength={field.maxLength}
-          value={value}
-          onChange={(e) => handleFieldChange(field.id, e.target.value)}
-        />
+        <>
+          <Textarea
+            {...commonProps}
+            className="mt-1.5 text-base md:text-sm"
+            rows={4}
+            maxLength={field.maxLength}
+            value={value}
+            onChange={(e) => handleFieldChange(field.id, e.target.value)}
+          />
+          {field.maxWords && (
+            <p
+              className={`mt-1 text-right text-xs ${
+                countWords(value) > field.maxWords ? "text-red-600" : "text-neutral-500"
+              }`}
+              aria-live="polite"
+            >
+              {countWords(value)} / {field.maxWords} words
+            </p>
+          )}
+        </>
       );
     }
 
@@ -145,107 +240,155 @@ export function FormRenderer({ definition, onSubmitSuccess }: FormRendererProps)
           className="mt-2 space-y-2"
         >
           {field.options?.map((option) => (
-            <label key={option} className="flex items-center gap-2 text-sm text-gray-800">
-              <input
-                type="checkbox"
+            <Label key={option} className="font-normal">
+              <Checkbox
                 name={field.id}
                 value={option}
                 checked={selected.includes(option)}
-                onChange={(e) =>
+                onCheckedChange={(checked) =>
                   handleFieldChange(
                     field.id,
-                    e.target.checked
+                    checked === true
                       ? [...selected, option]
                       : selected.filter((item) => item !== option)
                   )
                 }
-                className="h-4 w-4 rounded border-gray-300"
               />
               {optionLabel(field, option)}
-            </label>
+            </Label>
           ))}
+        </div>
+      );
+    }
+
+    if (field.type === "select" && (field.options?.length ?? 0) <= MAX_PILL_OPTIONS) {
+      return (
+        <div
+          role="radiogroup"
+          aria-labelledby={`${field.id}-label`}
+          aria-describedby={hasError ? errorId : undefined}
+          className="mt-2 flex flex-wrap gap-2"
+        >
+          {field.options?.map((option) => {
+            const checked = value === option;
+            return (
+              <label
+                key={option}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-sm transition-colors focus-within:ring-2 focus-within:ring-navy ${
+                  checked
+                    ? "border-navy bg-navy text-white"
+                    : "border-neutral-400 text-neutral-800 hover:bg-neutral-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={field.id}
+                  value={option}
+                  checked={checked}
+                  onChange={() => handleFieldChange(field.id, option)}
+                  className="sr-only"
+                />
+                {optionLabel(field, option)}
+              </label>
+            );
+          })}
         </div>
       );
     }
 
     if (field.type === "select") {
       return (
-        <select
+        <NativeSelect
           {...commonProps}
+          className="mt-1.5 w-full"
           value={value}
           onChange={(e) => handleFieldChange(field.id, e.target.value)}
         >
-          <option value="">Select an option</option>
+          <NativeSelectOption value="">Select an option</NativeSelectOption>
           {field.options?.map((option) => (
-            <option key={option} value={option}>
+            <NativeSelectOption key={option} value={option}>
               {optionLabel(field, option)}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       );
     }
 
     return null;
   };
 
+  const usesGroupLabel = (field: FormField) =>
+    field.type === "multi_select" ||
+    (field.type === "select" && (field.options?.length ?? 0) <= MAX_PILL_OPTIONS);
+
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      {definition.sections.map((section) => {
-        if (!isSectionVisible(section, answers)) {
-          return null;
-        }
+      {mode === "paged" && visibleSections.length > 1 && (
+        <p className="text-sm text-neutral-500" aria-live="polite">
+          Step {currentPage + 1} of {visibleSections.length}
+        </p>
+      )}
+      {shownSections.map((section) => (
+        <fieldset
+          key={section.id}
+          className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm md:p-8"
+        >
+          <legend className="px-2 text-lg font-semibold text-navy">{section.title}</legend>
+          <div className="mt-4 space-y-5">
+            {section.fields.map((field) => {
+              const errorId = `${field.id}-error`;
+              const required = field.required && (
+                <span className="ml-1 text-red-500" aria-hidden="true">
+                  *
+                </span>
+              );
+              return (
+                <div key={field.id}>
+                  {usesGroupLabel(field) ? (
+                    // A group of options has no single input for a <label> to point at.
+                    <p
+                      id={`${field.id}-label`}
+                      className="block text-sm font-medium text-neutral-800"
+                    >
+                      {field.label}
+                      {required}
+                    </p>
+                  ) : (
+                    <Label htmlFor={field.id} className="block">
+                      {field.label}
+                      {required}
+                    </Label>
+                  )}
+                  {renderFieldInput(field)}
+                  {errors[field.id] && (
+                    <p id={errorId} className="mt-1 text-xs text-red-600" role="alert">
+                      {errors[field.id]}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </fieldset>
+      ))}
 
-        return (
-          <fieldset
-            key={section.id}
-            className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
+      {isLastPage && footer}
+
+      <div className="flex gap-3">
+        {mode === "paged" && currentPage > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => setPage(currentPage - 1)}
           >
-            <legend className="px-2 text-base font-semibold text-gray-900">{section.title}</legend>
-            <div className="mt-4 space-y-4">
-              {section.fields.map((field) => {
-                const errorId = `${field.id}-error`;
-                const required = field.required && (
-                  <span className="ml-1 text-red-500" aria-hidden="true">
-                    *
-                  </span>
-                );
-                return (
-                  <div key={field.id}>
-                    {field.type === "multi_select" ? (
-                      // A group of checkboxes has no single input for a <label> to point at.
-                      <p
-                        id={`${field.id}-label`}
-                        className="block text-sm font-medium text-gray-700"
-                      >
-                        {field.label}
-                        {required}
-                      </p>
-                    ) : (
-                      <label htmlFor={field.id} className="block text-sm font-medium text-gray-700">
-                        {field.label}
-                        {required}
-                      </label>
-                    )}
-                    {renderFieldInput(field)}
-                    {errors[field.id] && (
-                      <p id={errorId} className="mt-1 text-xs text-red-600" role="alert">
-                        {errors[field.id]}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </fieldset>
-        );
-      })}
-
-      <button
-        type="submit"
-        className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-      >
-        Submit Answers
-      </button>
+            Back
+          </Button>
+        )}
+        <Button type="submit" size="lg" disabled={submitting} className="flex-1">
+          {!isLastPage ? "Next" : submitting ? "Submitting…" : submitLabel}
+        </Button>
+      </div>
 
       {submittedPayload && (
         <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4">
