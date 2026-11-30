@@ -31,6 +31,8 @@ interface FormRendererProps {
   submitLabel?: string;
   // Shown above the submit button on the last page (e.g. Turnstile and the honeypot).
   footer?: React.ReactNode;
+  // Answers to start from, e.g. when exec correct an application.
+  initialAnswers?: Record<string, unknown>;
 }
 
 const SUPPORTED_TYPES = new Set([
@@ -65,8 +67,9 @@ export function FormRenderer({
   submitting = false,
   submitLabel = "Submit",
   footer,
+  initialAnswers,
 }: FormRendererProps) {
-  const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [answers, setAnswers] = useState<Record<string, unknown>>(initialAnswers ?? {});
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [submittedPayload, setSubmittedPayload] = useState<Record<string, unknown> | null>(null);
   const [page, setPage] = useState(0);

@@ -12,6 +12,13 @@ export const EXEC_MEMBER: AccessMember = {
   positions: [{ name: "VP of Strategy", category: "exec", grantsExec: true, projectId: null }],
 };
 
+export const SECOND_EXEC_MEMBER: AccessMember = {
+  id: "00000000-0000-4000-8000-0000000000e2",
+  isSuperuser: false,
+  label: "Second Exec",
+  positions: [{ name: "Treasurer", category: "exec", grantsExec: true, projectId: null }],
+};
+
 export const SUPERUSER_MEMBER: AccessMember = {
   id: "00000000-0000-4000-8000-0000000000a1",
   isSuperuser: true,
@@ -53,6 +60,12 @@ export async function ensureTestMembers(): Promise<void> {
         firstName: "Test",
         lastName: "Exec",
         email: "fixture-exec@example.com",
+      },
+      {
+        id: SECOND_EXEC_MEMBER.id,
+        firstName: "Second",
+        lastName: "Exec",
+        email: "fixture-exec-2@example.com",
       },
       {
         id: SUPERUSER_MEMBER.id,

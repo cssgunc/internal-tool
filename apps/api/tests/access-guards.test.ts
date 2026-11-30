@@ -25,6 +25,12 @@ const routes: { method: string; path: string; level: "member" | "exec" | "superu
   { method: "GET", path: "/forms", level: "exec" },
   { method: "PATCH", path: `/forms/${memberId}`, level: "superuser" },
   { method: "GET", path: "/interest-checkins", level: "exec" },
+  { method: "GET", path: "/submissions", level: "exec" },
+  { method: "GET", path: "/submissions/export.csv", level: "exec" },
+  { method: "GET", path: `/submissions/${memberId}`, level: "exec" },
+  { method: "PATCH", path: `/submissions/${memberId}`, level: "exec" },
+  { method: "PUT", path: `/submissions/${memberId}/status`, level: "exec" },
+  { method: "PUT", path: `/submissions/${memberId}/my-review`, level: "exec" },
   { method: "GET", path: "/audit-log", level: "superuser" },
   { method: "POST", path: "/semesters", level: "superuser" },
 ];

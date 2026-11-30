@@ -19,6 +19,7 @@ import type { InterestMeetingService } from "./services/interest-meetings";
 import { createPublicInterestRoutes } from "./routes/public-interest";
 import { createPublicFormRoutes } from "./routes/public-forms";
 import { formRoutes } from "./routes/forms";
+import { submissionRoutes } from "./routes/submissions";
 import { interestCheckinRoutes } from "./routes/interest-checkins";
 import { createInterestService } from "./services/interest";
 import type { InterestService } from "./services/interest";
@@ -68,6 +69,7 @@ export function createApp({
     .route("/public/interest", createPublicInterestRoutes(interestService, interestLimiter))
     .route("/public/forms", createPublicFormRoutes(applicationLimiter))
     .route("/forms", formRoutes)
+    .route("/submissions", submissionRoutes)
     .route("/interest-checkins", interestCheckinRoutes)
     .route("/audit-log", auditLogRoutes)
     .route("/email-templates", emailTemplateRoutes);

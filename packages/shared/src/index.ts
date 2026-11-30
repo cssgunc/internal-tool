@@ -18,3 +18,4 @@ export * from "./semesters";
 export * from "./email-templates";
 export * from "./applications";
 export * from "./recruiting";
+export * from "./submissions";
