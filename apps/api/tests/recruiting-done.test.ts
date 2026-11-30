@@ -180,12 +180,21 @@ describe.skipIf(!env.DATABASE_URL)("Recruiting done", () => {
       {
         send: async (message) => {
           sent.push(message);
-          return { ok: true };
+          // The provider rejects one rejection email.
+          return message.to === email("projopen")
+            ? { ok: false, error: { kind: "provider_error", message: "down" } }
+            : { ok: true };
         },
       }
     );
-    // TDD 3.2's response shape.
-    expect(result).toEqual({ invited: 2, returnerCongrats: 1, educationCongrats: 3, rejected: 2 });
+    // TDD 3.2's response shape, plus the failed count.
+    expect(result).toEqual({
+      invited: 2,
+      returnerCongrats: 1,
+      educationCongrats: 3,
+      rejected: 2,
+      failed: 1,
+    });
     const to = (name: string) => sent.filter((m) => m.to === email(name)).length;
     for (const name of [
       "newdev",
@@ -260,6 +269,23 @@ describe.skipIf(!env.DATABASE_URL)("Recruiting done", () => {
       .from(auditLog)
       .where(and(eq(auditLog.action, "recruiting.done"), eq(auditLog.targetId, semester.state.id)));
     expect(audits).toHaveLength(1);
+  });
+
+  it("resends the email that failed, without redoing placements", async () => {
+    const resent: EmailMessage[] = [];
+    const { resendFailedEmails } = await import("../src/services/email-retries");
+    const result = await resendFailedEmails(
+      semester.state.id,
+      { memberId: SUPERUSER_MEMBER.id, label: "Test Superuser" },
+      {
+        send: async (message) => {
+          resent.push(message);
+          return { ok: true };
+        },
+      }
+    );
+    expect(result).toEqual({ retried: 1, stillFailed: 0 });
+    expect(resent.map((m) => m.to)).toEqual([email("projopen")]);
   });
 
   it("can't be pressed twice, and closes the project round", async () => {

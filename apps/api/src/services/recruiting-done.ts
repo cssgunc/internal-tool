@@ -1,8 +1,9 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import type { RecruitingDoneResponse, RecruitingPreview } from "@internal-tool/shared";
+import type { EmailKind, RecruitingDoneResponse, RecruitingPreview } from "@internal-tool/shared";
+import type { FailedRecipient } from "../db/schema";
 import type { db } from "../db";
 import { forms, memberPositions, members, projects, semesters, submissions } from "../db/schema";
-import { recordEmailSend, sendToAll } from "../email/batch";
+import { recordEmailSend, saveFailures, sendToAll } from "../email/batch";
 import type { sendEmail } from "../email";
 import { env } from "../env";
 import { isUniqueConstraintViolation } from "../lib/db-errors";
@@ -11,7 +12,7 @@ import { memberForSubmission } from "./applicant-members";
 import { recordAudit } from "./audit";
 import type { AuditActor } from "./audit";
 import { educationStudentPositionId, placeAsEducationStudent } from "./education-round";
-import { ensureLogin, sendInvite } from "./invites";
+import { sendInviteBatch } from "./invites";
 
 // Recruiting done (TDD 2.3 Recruiting Done, TDD 3.2 example). In one transaction:
 // members and positions for confirmed new applicants, positions for confirmed returners,
@@ -267,19 +268,25 @@ export async function recruitingDone(
       .set({ recruitingDoneAt: now, recruitingDoneBy: actor.memberId })
       .where(eq(semesters.id, semesterId));
 
-    const counts: RecruitingDoneResponse = {
+    const counts: Omit<RecruitingDoneResponse, "failed"> = {
       invited: invitees.length,
       returnerCongrats: result.returners.length,
       educationCongrats: result.educationCongrats.length,
       rejected: result.rejected.length,
     };
+    const sendIds: Partial<Record<EmailKind, string | null>> = {};
     for (const [kind, recipientCount] of [
       ["invite", counts.invited],
       ["returner_congrats", counts.returnerCongrats],
       ["education_congrats", counts.educationCongrats],
       ["rejection", counts.rejected],
     ] as const) {
-      await recordEmailSend(tx, { semesterId, kind, recipientCount, sentBy: actor.memberId });
+      sendIds[kind] = await recordEmailSend(tx, {
+        semesterId,
+        kind,
+        recipientCount,
+        sentBy: actor.memberId,
+      });
     }
     await recordAudit(
       {
@@ -294,36 +301,41 @@ export async function recruitingDone(
       },
       tx
     );
-    return { counts, invitees, result };
+    return { counts, invitees, result, sendIds };
   });
 
-  // Queued after the commit, so a failed send can be retried without redoing placements.
-  const { result, invitees, counts } = outcome;
+  // Queued after the commit, so a failed send can be retried without redoing placements:
+  // failures are kept on their email_sends row for POST .../recruiting/resend.
+  const { result, invitees, counts, sendIds } = outcome;
   const siteUrl = env.WEB_URL;
-  await sendToAll(
-    "returner_congrats",
-    result.returners.map((a) => ({
-      email: a.email,
-      vars: { firstName: a.firstName, projectName: a.projectName ?? "your project", siteUrl },
-    })),
-    options.send
-  );
-  await sendToAll(
-    "education_congrats",
-    result.educationCongrats.map((a) => ({
-      email: a.email,
-      vars: { firstName: a.firstName, siteUrl },
-    })),
-    options.send
-  );
-  await sendToAll(
-    "rejection",
-    result.rejected.map((a) => ({ email: a.email, vars: { firstName: a.firstName } })),
-    options.send
-  );
-  for (const { memberId, applicant } of invitees) {
-    const userId = await ensureLogin({ ...applicant, id: memberId, userId: null }, conn);
-    await sendInvite(userId, applicant, { send: options.send });
+  const failures = {
+    returner_congrats: await sendToAll(
+      "returner_congrats",
+      result.returners.map((a) => ({
+        email: a.email,
+        vars: { firstName: a.firstName, projectName: a.projectName ?? "your project", siteUrl },
+      })),
+      options.send
+    ),
+    education_congrats: await sendToAll(
+      "education_congrats",
+      result.educationCongrats.map((a) => ({
+        email: a.email,
+        vars: { firstName: a.firstName, siteUrl },
+      })),
+      options.send
+    ),
+    rejection: await sendToAll(
+      "rejection",
+      result.rejected.map((a) => ({ email: a.email, vars: { firstName: a.firstName } })),
+      options.send
+    ),
+    invite: await sendInviteBatch(invitees, { database: conn, send: options.send }),
+  };
+  let failed = 0;
+  for (const [kind, list] of Object.entries(failures) as [EmailKind, FailedRecipient[]][]) {
+    await saveFailures(sendIds[kind] ?? null, list, conn);
+    failed += list.length;
   }
-  return counts;
+  return { ...counts, failed };
 }
