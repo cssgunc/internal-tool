@@ -52,7 +52,12 @@ export function StageActions({
     if (!res.ok) throw new Error(await errorMessage(res));
     const body = await res.json();
     if (!("rejected" in body)) throw new Error("Unexpected response.");
-    return `Recruiting done. Sent ${body.invited} invite(s), ${body.returnerCongrats} returner congrats, ${body.educationCongrats} education congrats and ${body.rejected} rejection(s).`;
+    return (
+      `Recruiting done. Sent ${body.invited} invite(s), ${body.returnerCongrats} returner congrats, ${body.educationCongrats} education congrats and ${body.rejected} rejection(s).` +
+      (body.failed > 0
+        ? ` ${body.failed} email(s) failed; resend them from Recruiting emails below.`
+        : "")
+    );
   }, [semester.id]);
 
   const confirmExecDone = useCallback(async () => {
@@ -64,7 +69,9 @@ export function StageActions({
     if (!("invited" in body)) throw new Error("Unexpected response.");
     return (
       `Exec round done. Sent ${body.execRejections} rejection(s) and ${body.invited} invite(s).` +
-      (body.failed > 0 ? ` ${body.failed} email(s) failed; check the email provider.` : "")
+      (body.failed > 0
+        ? ` ${body.failed} email(s) failed; resend them from Recruiting emails below.`
+        : "")
     );
   }, [semester.id]);
 
@@ -92,17 +99,14 @@ export function StageActions({
         )}
         {showAcceptAll && <AcceptAllButton semesterId={semester.id} onDone={onChanged} />}
         {showRecruitingDone && (
-          <button
+          <Button
             type="button"
+            size="lg"
+            variant={stage === "project_round" ? "default" : "outline"}
             onClick={() => setOpen("recruiting_done")}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-              stage === "project_round"
-                ? "bg-navy text-white hover:bg-navy/90"
-                : "border border-neutral-300 text-neutral-800 hover:bg-neutral-50"
-            }`}
           >
             Recruiting done…
-          </button>
+          </Button>
         )}
       </div>
 
