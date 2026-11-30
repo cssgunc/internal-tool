@@ -8,7 +8,22 @@ import {
   type ApplicationTab,
   type SubmissionList,
 } from "@internal-tool/shared";
+import { CheckIcon, DownloadIcon, SlidersHorizontalIcon } from "lucide-react";
 import { FilterPanel, type FilterGroup } from "@/components/FilterPanel";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
 import { ROLE_LABELS, STATUS_LABELS, TRACK_LABELS } from "@/lib/labels";
@@ -127,25 +142,25 @@ export default function ApplicationsPage() {
     <main className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold text-navy">Applications</h1>
-        <label className="relative">
-          <span className="sr-only">Search applications</span>
-          <input
-            type="search"
-            placeholder="Search name or email"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-64 rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-navy focus:ring-1 focus:ring-navy focus:outline-none"
-          />
-        </label>
+        <Input
+          type="search"
+          aria-label="Search applications"
+          placeholder="Search name or email"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-9 w-64"
+        />
         <div className="relative">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             aria-expanded={showFilters}
             onClick={() => setShowFilters((open) => !open)}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
           >
+            <SlidersHorizontalIcon aria-hidden="true" />
             Filter{activeFilters > 0 ? ` (${activeFilters})` : ""}
-          </button>
+          </Button>
           {showFilters && (
             <FilterPanel
               groups={filterGroups(tab)}
@@ -159,157 +174,145 @@ export default function ApplicationsPage() {
             />
           )}
         </div>
-        <label className="text-sm text-neutral-700">
-          <span className="sr-only">Sort by</span>
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as typeof sort)}
-            className="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-          >
-            <option value="submitted">Newest first</option>
-            <option value="name">Name</option>
-            <option value="score">Average score</option>
-          </select>
-        </label>
-        <a
-          href={exportHref}
-          className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50"
+        <NativeSelect
+          aria-label="Sort by"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as typeof sort)}
+          className="[&>select]:h-9"
         >
-          CSV export
-        </a>
+          <NativeSelectOption value="submitted">Newest first</NativeSelectOption>
+          <NativeSelectOption value="name">Name</NativeSelectOption>
+          <NativeSelectOption value="score">Average score</NativeSelectOption>
+        </NativeSelect>
+        <Button asChild variant="outline" size="lg">
+          <a href={exportHref}>
+            <DownloadIcon aria-hidden="true" />
+            CSV export
+          </a>
+        </Button>
       </div>
 
-      <div
-        role="tablist"
-        aria-label="Application type"
-        className="mt-6 flex gap-1 border-b border-neutral-200"
+      <Tabs
+        value={tab}
+        onValueChange={(value) => {
+          setTab(value as ApplicationTab);
+          setFilters({});
+          setPage(1);
+        }}
+        className="mt-6"
       >
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            role="tab"
-            type="button"
-            aria-selected={tab === key}
-            onClick={() => {
-              setTab(key);
-              setFilters({});
-              setPage(1);
-            }}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${
-              tab === key
-                ? "border-navy text-navy"
-                : "border-transparent text-neutral-500 hover:text-neutral-800"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        <TabsList variant="line" aria-label="Application type">
+          {TABS.map(({ key, label }) => (
+            <TabsTrigger key={key} value={key} className="px-4">
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {error && (
-        <p
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
-          {error}
-        </p>
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-neutral-200">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-100 text-neutral-700">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Name</th>
-              {tab !== "exec" && <th className="px-4 py-3 font-semibold">Track</th>}
-              {tab === "project" && <th className="px-4 py-3 font-semibold">Preferred role</th>}
-              <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Attended</th>
-              <th className="px-4 py-3 font-semibold">Avg score</th>
-              <th className="px-4 py-3 font-semibold">My score</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="mt-4 rounded-xl border">
+        <Table>
+          <TableHeader className="bg-muted/60">
+            <TableRow>
+              <TableHead>Name</TableHead>
+              {tab !== "exec" && <TableHead>Track</TableHead>}
+              {tab === "project" && <TableHead>Preferred role</TableHead>}
+              <TableHead>Status</TableHead>
+              <TableHead>Attended</TableHead>
+              <TableHead>Avg score</TableHead>
+              <TableHead>My score</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {list?.items.map((item) => (
-              <tr key={item.id} className="border-t border-neutral-200 hover:bg-neutral-50">
-                <td className="px-4 py-3">
+              <TableRow key={item.id}>
+                <TableCell>
                   <Link
                     href={`/recruitment/applications/${item.id}`}
                     className="font-medium text-navy hover:underline"
                   >
                     {item.firstName} {item.lastName}
                   </Link>
-                  <div className="text-xs text-neutral-500">{item.email}</div>
-                </td>
+                  <div className="text-xs text-muted-foreground">{item.email}</div>
+                </TableCell>
                 {tab !== "exec" && (
-                  <td className="px-4 py-3">{item.track ? TRACK_LABELS[item.track] : "—"}</td>
+                  <TableCell>{item.track ? TRACK_LABELS[item.track] : "—"}</TableCell>
                 )}
                 {tab === "project" && (
-                  <td className="px-4 py-3">
+                  <TableCell>
                     {item.rolePreference ? ROLE_LABELS[item.rolePreference] : "—"}
-                  </td>
+                  </TableCell>
                 )}
-                <td className="px-4 py-3">
-                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-700">
-                    {STATUS_LABELS[item.status]}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
+                <TableCell>
+                  <Badge variant="secondary">{STATUS_LABELS[item.status]}</Badge>
+                </TableCell>
+                <TableCell>
                   {item.attended ? (
-                    <span aria-label="Attended" className="font-bold text-teal-600">
-                      ✓
-                    </span>
+                    <CheckIcon aria-label="Attended" className="size-4 text-teal-600" />
                   ) : (
                     <span className="sr-only">No</span>
                   )}
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   {item.averageScore ?? "—"}
                   {item.reviewCount > 0 && (
-                    <span className="ml-1 text-xs text-neutral-500">({item.reviewCount})</span>
+                    <span className="ml-1 text-xs text-muted-foreground">({item.reviewCount})</span>
                   )}
-                </td>
-                <td className="px-4 py-3">{item.myScore ?? "—"}</td>
-              </tr>
+                </TableCell>
+                <TableCell>{item.myScore ?? "—"}</TableCell>
+              </TableRow>
             ))}
             {list && list.items.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-neutral-500">
+              <TableRow>
+                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                   No applications match.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {!list && !error && (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-neutral-500" role="status">
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  role="status"
+                  className="py-8 text-center text-muted-foreground"
+                >
                   Loading applications…
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {list && pages > 1 && (
         <nav aria-label="Pages" className="mt-4 flex items-center justify-end gap-2 text-sm">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
-            className="rounded border border-neutral-300 px-2 py-1 disabled:opacity-40"
           >
             Previous
-          </button>
+          </Button>
           <span>
             Page {page} of {pages}
           </span>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={page >= pages}
             onClick={() => setPage(page + 1)}
-            className="rounded border border-neutral-300 px-2 py-1 disabled:opacity-40"
           >
             Next
-          </button>
+          </Button>
         </nav>
       )}
     </main>

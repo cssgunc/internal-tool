@@ -84,7 +84,8 @@ describe("Applications list", () => {
     expect(screen.getByLabelText("Attended")).toBeTruthy();
     expect(String(spy.mock.calls.at(-1)![0])).toContain("tab=exec");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Education" }));
+    // Radix tabs switch on mouse down, like a real click.
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Education" }), { button: 0 });
     await waitFor(() => expect(String(spy.mock.calls.at(-1)![0])).toContain("tab=education"));
     expect(screen.getByRole("columnheader", { name: "Track" })).toBeTruthy();
   });
@@ -113,7 +114,7 @@ describe("Application detail", () => {
     await mount();
     expect(screen.getByText("To help")).toBeTruthy();
     expect(screen.getByRole("note").textContent).toContain("earlier semester");
-    expect(screen.getByText("✓ Attended interest meeting")).toBeTruthy();
+    expect(screen.getByText("Attended interest meeting")).toBeTruthy();
     expect(screen.getByText("Other Exec")).toBeTruthy();
     expect(screen.getByText("2/5")).toBeTruthy();
     await waitFor(() =>

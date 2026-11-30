@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 export type FilterGroup = {
   key: string;
@@ -23,20 +25,16 @@ export function FilterPanel({
 }) {
   const [draft, setDraft] = useState(value);
   return (
-    <div
+    <Card
       role="dialog"
       aria-label="Filter"
-      className="absolute top-full right-0 z-20 mt-2 w-80 rounded-2xl border border-neutral-200 bg-white p-5 shadow-lg"
+      className="absolute top-full right-0 z-20 mt-2 w-80 gap-0 p-5 shadow-lg"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-navy">Filter</h2>
-        <button
-          type="button"
-          onClick={() => setDraft({})}
-          className="text-xs text-neutral-600 hover:underline"
-        >
+        <Button type="button" variant="link" size="xs" onClick={() => setDraft({})}>
           Clear all
-        </button>
+        </Button>
       </div>
       <div className="mt-3 space-y-4">
         {groups.map((group) => (
@@ -46,44 +44,34 @@ export function FilterPanel({
               {group.options.map((option) => {
                 const selected = draft[group.key] === option.value;
                 return (
-                  <button
+                  <Button
                     key={option.value}
                     type="button"
+                    size="sm"
+                    variant={selected ? "default" : "outline"}
                     aria-pressed={selected}
+                    className="rounded-full"
                     onClick={() =>
                       setDraft((current) => ({
                         ...current,
                         [group.key]: selected ? undefined : option.value,
                       }))
                     }
-                    className={`rounded-full border px-3 py-1 text-sm ${
-                      selected
-                        ? "border-navy bg-navy text-white"
-                        : "border-neutral-400 text-neutral-800 hover:bg-neutral-50"
-                    }`}
                   >
                     {option.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
           </fieldset>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={() => onApply(draft)}
-        className="mt-5 w-full rounded-full bg-navy py-2 text-sm font-semibold text-white hover:bg-navy/90"
-      >
+      <Button type="button" className="mt-5 w-full rounded-full" onClick={() => onApply(draft)}>
         Done
-      </button>
-      <button
-        type="button"
-        onClick={onClose}
-        className="mt-2 w-full py-1 text-xs text-neutral-600 hover:underline"
-      >
+      </Button>
+      <Button type="button" variant="ghost" size="sm" className="mt-1 w-full" onClick={onClose}>
         Cancel
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }
