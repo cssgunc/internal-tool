@@ -1,4 +1,7 @@
 import {
+  assignmentRequestSchema,
+  assignmentResponseSchema,
+  createPickSchema,
   myReviewSchema,
   submissionDetailSchema,
   submissionListQuerySchema,
@@ -23,6 +26,7 @@ import {
   saveMyReview,
   setExecStatus,
 } from "../services/submissions";
+import { setAssignment, setPick } from "../services/project-round";
 
 function submissionId(value: string): string {
   if (!z.uuid().safeParse(value).success) {
@@ -84,4 +88,32 @@ export const submissionRoutes = new Hono<AppEnv>()
       currentMember(c).id
     );
     return c.json(submissionDetailSchema.parse(detail), 200);
+  })
+  // Project round (TDD 3.2 Education & Project Rounds).
+  .post("/:id/picks", validate("json", createPickSchema), async (c) => {
+    await setPick(
+      submissionId(c.req.param("id")),
+      c.req.valid("json").projectId,
+      true,
+      auditActor(c)
+    );
+    return c.json({ picked: true }, 201);
+  })
+  .delete("/:id/picks/:projectId", async (c) => {
+    const projectId = c.req.param("projectId");
+    if (!z.uuid().safeParse(projectId).success) {
+      throw new ApiError(400, "VALIDATION", "Invalid project id.", {
+        projectId: "Expected a UUID.",
+      });
+    }
+    await setPick(submissionId(c.req.param("id")), projectId, false, auditActor(c));
+    return c.json({ picked: false }, 200);
+  })
+  .put("/:id/assignment", validate("json", assignmentRequestSchema), async (c) => {
+    const result = await setAssignment(
+      submissionId(c.req.param("id")),
+      c.req.valid("json"),
+      auditActor(c)
+    );
+    return c.json(assignmentResponseSchema.parse(result), 200);
   });

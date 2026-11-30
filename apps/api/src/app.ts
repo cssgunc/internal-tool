@@ -22,6 +22,7 @@ import { formRoutes } from "./routes/forms";
 import { submissionRoutes } from "./routes/submissions";
 import { recruitingRoutes } from "./routes/recruiting";
 import { educationRoutes } from "./routes/education";
+import { projectPoolRoutes } from "./routes/project-pool";
 import { interestCheckinRoutes } from "./routes/interest-checkins";
 import { createInterestService } from "./services/interest";
 import type { InterestService } from "./services/interest";
@@ -64,6 +65,7 @@ export function createApp({
     .route("/semesters", semesters)
     .route("/semesters", recruitingRoutes)
     .route("/semesters", educationRoutes)
+    .route("/semesters", projectPoolRoutes)
     .route("/me", me)
     .route("/members", members)
     .route("/projects", createProjectRoutes(projectsService))
