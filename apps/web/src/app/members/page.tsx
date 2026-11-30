@@ -2,6 +2,17 @@
 
 import { useEffect, useState } from "react";
 import type { MemberList } from "@internal-tool/shared";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
 
@@ -45,48 +56,43 @@ export default function MembersPage() {
     <main className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold text-navy">Members</h1>
-        <label>
-          <span className="sr-only">Search members</span>
-          <input
-            type="search"
-            placeholder="Search name or email"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-64 rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-navy focus:ring-1 focus:ring-navy focus:outline-none"
-          />
-        </label>
+        <Input
+          type="search"
+          aria-label="Search members"
+          placeholder="Search name or email"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-9 w-64"
+        />
       </div>
       {list && list.total > list.items.length && (
-        <p className="mt-2 text-sm text-neutral-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           Showing {list.items.length} of {list.total}. Search to narrow it down.
         </p>
       )}
       {error && (
-        <p
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
-          {error}
-        </p>
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-neutral-200">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-neutral-100 text-neutral-700">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Name</th>
-              <th className="px-4 py-3 font-semibold">Email</th>
-              <th className="px-4 py-3 font-semibold">Positions this semester</th>
-              <th className="px-4 py-3 font-semibold">Account</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="mt-4 rounded-xl border">
+        <Table>
+          <TableHeader className="bg-muted/60">
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Positions this semester</TableHead>
+              <TableHead>Account</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {list?.items.map((member) => (
-              <tr key={member.id} className="border-t border-neutral-200">
-                <td className="px-4 py-3 font-medium text-navy">
+              <TableRow key={member.id}>
+                <TableCell className="font-medium text-navy">
                   {member.displayName ?? `${member.firstName} ${member.lastName}`}
-                </td>
-                <td className="px-4 py-3 text-neutral-600">{member.email}</td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell className="text-muted-foreground">{member.email}</TableCell>
+                <TableCell className="whitespace-normal">
                   {member.positions && member.positions.length > 0
                     ? member.positions
                         .map(
@@ -97,28 +103,34 @@ export default function MembersPage() {
                         )
                         .join(", ")
                     : "—"}
-                </td>
-                <td className="px-4 py-3 text-neutral-600">
-                  {member.activatedAt ? "Active" : member.invitedAt ? "Invited" : "No account"}
-                </td>
-              </tr>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={member.activatedAt ? "default" : "secondary"}>
+                    {member.activatedAt ? "Active" : member.invitedAt ? "Invited" : "No account"}
+                  </Badge>
+                </TableCell>
+              </TableRow>
             ))}
             {list && list.items.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-neutral-500">
+              <TableRow>
+                <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
                   No members match.
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
             {!list && !error && (
-              <tr>
-                <td colSpan={4} role="status" className="px-4 py-8 text-center text-neutral-500">
+              <TableRow>
+                <TableCell
+                  colSpan={4}
+                  role="status"
+                  className="py-8 text-center text-muted-foreground"
+                >
                   Loading members…
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </main>
   );

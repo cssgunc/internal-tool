@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { isActive, navItems } from "@/lib/nav";
 import { useMe } from "@/lib/use-me";
 
@@ -21,32 +22,36 @@ export function Sidebar() {
       <ul className="flex flex-wrap gap-1 px-3 pb-3 md:block md:space-y-1">
         {navItems(role).map((item) => (
           <li key={item.label}>
-            <Link
-              href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
-              className={`block rounded-lg px-3 py-2 text-sm font-medium ${
-                isActive(item.href, pathname)
-                  ? "bg-navy text-white"
-                  : "text-neutral-700 hover:bg-neutral-200"
-              }`}
+            <Button
+              asChild
+              variant={isActive(item.href, pathname) ? "default" : "ghost"}
+              className="w-full justify-start"
             >
-              {item.label}
-            </Link>
+              <Link href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
+                {item.label}
+              </Link>
+            </Button>
             {item.children && isActive(item.href, pathname) && (
               <ul className="mt-1 ml-3 hidden space-y-1 md:block">
                 {item.children.map((child) => (
                   <li key={child.href + child.label}>
-                    <Link
-                      href={child.href}
-                      aria-current={pathname === child.href ? "page" : undefined}
-                      className={`block rounded-lg px-3 py-1.5 text-sm ${
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="ghost"
+                      className={`w-full justify-start ${
                         isActive(child.href, pathname)
                           ? "font-semibold text-navy"
-                          : "text-neutral-600 hover:bg-neutral-200"
+                          : "text-muted-foreground"
                       }`}
                     >
-                      {child.label}
-                    </Link>
+                      <Link
+                        href={child.href}
+                        aria-current={pathname === child.href ? "page" : undefined}
+                      >
+                        {child.label}
+                      </Link>
+                    </Button>
                   </li>
                 ))}
               </ul>

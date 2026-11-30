@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Card } from "@/components/ui/card";
 import { navItems } from "@/lib/nav";
 import { useMe } from "@/lib/use-me";
 
@@ -20,7 +21,7 @@ export default function Home() {
         Recruiting, roster, and project management for CS + Social Good at UNC.
       </p>
       {me.status === "ready" && role === null && (
-        <p className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">
+        <p className="mt-6 rounded-lg border bg-muted p-4 text-sm text-muted-foreground">
           You don&apos;t hold a position this semester yet, so there&apos;s nothing to manage here.
           An exec can assign your position.
         </p>
@@ -36,9 +37,11 @@ export default function Home() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="block rounded-2xl border border-neutral-200 bg-white p-4 font-semibold text-navy shadow-sm hover:bg-neutral-50"
+                  className="block rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
-                  {item.label}
+                  <Card className="px-4 font-semibold text-navy transition-colors hover:bg-muted">
+                    {item.label}
+                  </Card>
                 </Link>
               </li>
             ))}

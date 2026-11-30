@@ -322,6 +322,7 @@ describe.skipIf(!env.DATABASE_URL)("demo walkthrough", () => {
       returnerCongrats: 0,
       educationCongrats: 0,
       rejected: 0,
+      failed: 0,
     });
     const roster = await call<MemberList>("exec1", "GET", `/members?search=visitor1-${marker}`);
     expect(roster.body.items[0]!.positions).toEqual([

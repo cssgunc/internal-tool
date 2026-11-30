@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { Position, Project } from "@internal-tool/shared";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
 
@@ -69,50 +72,53 @@ export function ExecPositionAssigner({
   };
 
   return (
-    <div className="mt-4 border-t border-neutral-100 pt-4">
-      <h3 className="text-sm font-semibold text-neutral-800">Assign exec position</h3>
-      <label className="mt-2 block text-sm text-neutral-700">
-        Position
-        <select
+    <div className="space-y-3 border-t pt-4">
+      <h3 className="text-sm font-semibold">Assign exec position</h3>
+      <div className="space-y-1.5">
+        <Label htmlFor={`${memberId}-position`}>Position</Label>
+        <NativeSelect
+          id={`${memberId}-position`}
+          className="w-full"
           value={positionId}
           onChange={(e) => setPositionId(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm"
         >
           {positions.map((position) => (
-            <option key={position.id} value={position.id}>
+            <NativeSelectOption key={position.id} value={position.id}>
               {position.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </label>
+        </NativeSelect>
+      </div>
       {needsProject && (
-        <label className="mt-2 block text-sm text-neutral-700">
-          Project
-          <select
+        <div className="space-y-1.5">
+          <Label htmlFor={`${memberId}-project`}>Project</Label>
+          <NativeSelect
+            id={`${memberId}-project`}
+            className="w-full"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-neutral-300 px-2 py-1.5 text-sm"
           >
             {projects.map((project) => (
-              <option key={project.id} value={project.id}>
+              <NativeSelectOption key={project.id} value={project.id}>
                 {project.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-        </label>
+          </NativeSelect>
+        </div>
       )}
-      <button
+      <Button
         type="button"
+        variant="outline"
+        className="w-full"
         onClick={assign}
         disabled={busy || !positionId || (needsProject && !projectId)}
-        className="mt-3 w-full rounded-lg border border-navy py-1.5 text-sm font-semibold text-navy hover:bg-navy/5 disabled:opacity-50"
       >
         Assign
-      </button>
+      </Button>
       {message && (
         <p
           role={message.ok ? "status" : "alert"}
-          className={`mt-2 text-sm ${message.ok ? "text-teal-700" : "text-red-600"}`}
+          className={`text-sm ${message.ok ? "text-teal-700" : "text-destructive"}`}
         >
           {message.text}
         </p>

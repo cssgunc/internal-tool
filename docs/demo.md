@@ -47,7 +47,8 @@ Use a private window (or a second browser) for each person, so sessions don't mi
       applicant is on the **Exec** tab; the Both applicant is on **Project** and
       **Education**, with the ✓ attended checkmark. Open one, give it a score from 1 to 5
       and a note, and save. Sign in as `exec2`, score the same application, and check that
-      both scores show under _All reviews_.
+      both scores show under _All reviews_. **Edit answers** corrects a typo; the change is
+      saved to the audit log with the old and new values.
 - [ ] **5. Exec round.** On the exec application, move the status through **Interviewed**
       to **Selected**. Sign in as the superuser, open the same application, and use
       **Assign exec position** (e.g. Treasurer has one seat, so pick VP of Outreach). On
@@ -64,7 +65,8 @@ Use a private window (or a second browser) for each person, so sessions don't mi
       **Recruitment**. The modal lists project invites, returner congrats, education
       congrats and rejections with their counts; confirm. The emails print in the API
       terminal, and **Members** shows the new members with their positions for this
-      semester.
+      semester. If any email fails, the _Recruiting emails_ card shows it with a **Resend
+      failed** button.
 - [ ] **8. Close applications.** On **Recruitment**, press **Close now** on both
       applications. `/apply` and `/apply/exec` now say _Applications are closed_.
 
