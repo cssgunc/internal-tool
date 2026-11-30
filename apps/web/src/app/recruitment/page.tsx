@@ -175,7 +175,10 @@ export default function RecruitmentPage() {
         onChanged={() => void load()}
       />
       {isSuperuser && (
-        <EmailSendsCard semesterId={data.semester.id} refreshKey={data.semester.execRoundDoneAt} />
+        <EmailSendsCard
+          semesterId={data.semester.id}
+          refreshKey={`${data.semester.execRoundDoneAt}-${data.semester.recruitingDoneAt}`}
+        />
       )}
     </main>
   );

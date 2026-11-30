@@ -111,4 +111,50 @@ describe("Exec round done", () => {
       (screen.getByRole("button", { name: "Exec round done" }) as HTMLButtonElement).disabled
     ).toBe(true);
   });
+
+  it("offers Recruiting done after Exec round done and lists every email kind", async () => {
+    const spy = spyOn(globalThis, "fetch").mockImplementation((async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/preview")) {
+        expect(url).toContain("step=all");
+        return Response.json({
+          step: "all",
+          emails: [
+            { kind: "invite", label: "Project invites (acceptance)", recipientCount: 9 },
+            { kind: "returner_congrats", label: "Returner congrats", recipientCount: 7 },
+            { kind: "education_congrats", label: "Education congrats", recipientCount: 31 },
+            { kind: "rejection", label: "Rejections", recipientCount: 12 },
+          ],
+          blockers: [],
+          warnings: [],
+          notes: [],
+          alreadyDone: false,
+        });
+      }
+      return Response.json({
+        invited: 9,
+        returnerCongrats: 7,
+        educationCongrats: 31,
+        rejected: 12,
+      });
+    }) as unknown as typeof fetch);
+    restore = () => spy.mockRestore();
+    render(
+      React.createElement(StageActions, {
+        semester: { ...semester, execRoundDoneAt: "2026-10-01T00:00:00.000Z" },
+        stage: "project_round",
+        isSuperuser: true,
+        isExec: true,
+        onChanged: () => {},
+      })
+    );
+    expect(screen.queryByRole("button", { name: "Exec round done…" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Recruiting done…" }));
+    expect(await screen.findByText("Education congrats")).toBeTruthy();
+    expect(screen.getByText("31")).toBeTruthy();
+    const confirm = screen.getByRole("button", { name: "Recruiting done" }) as HTMLButtonElement;
+    await waitFor(() => expect(confirm.disabled).toBe(false));
+    fireEvent.click(confirm);
+    expect(await screen.findByText(/Sent 9 invite\(s\), 7 returner congrats/)).toBeTruthy();
+  });
 });
