@@ -48,6 +48,7 @@ function mockApi(role: "superuser" | "exec") {
     }
     if (url.includes("/api/v1/semesters")) return Response.json({ items: [semester], total: 1 });
     if (url.includes("/api/v1/interest-checkins")) return Response.json({ items: [], total: 12 });
+    if (url.includes("/api/v1/submissions")) return Response.json({ items: [], total: 4 });
     if (url.includes("/api/v1/forms") && init?.method === "PATCH") {
       open = true;
       return Response.json(form("new_member", "New-Member Application", true));

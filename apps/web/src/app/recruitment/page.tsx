@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   RECRUITING_STAGE_COPY,
@@ -18,7 +19,14 @@ import { errorMessage } from "@/lib/api-errors";
 import { formatDateTime, fromLocalInput, toLocalInput } from "@/lib/datetime";
 import { useMe } from "@/lib/use-me";
 
-type Data = { semester: Semester; forms: FormSummary[]; interested: number };
+type Data = {
+  semester: Semester;
+  forms: FormSummary[];
+  interested: number;
+  tabs: { exec: number; project: number; education: number };
+};
+
+const TAB_KEYS = ["exec", "project", "education"] as const;
 
 const FORM_ORDER = ["new_member", "exec", "returning"];
 
@@ -31,10 +39,12 @@ export default function RecruitmentPage() {
 
   const load = useCallback(async () => {
     try {
-      const [semestersRes, formsRes, interestedRes] = await Promise.all([
+      const [semestersRes, formsRes, interestedRes, ...tabResponses] = await Promise.all([
         api.api.v1.semesters.$get({ query: { pageSize: "200" } }),
         api.api.v1.forms.$get({ query: {} }),
         api.api.v1["interest-checkins"].$get({ query: { pageSize: "1" } }),
+        // Applications per Applications-page tab; only the totals are used.
+        ...TAB_KEYS.map((tab) => api.api.v1.submissions.$get({ query: { tab, pageSize: "1" } })),
       ]);
       if (!semestersRes.ok) return setError(await errorMessage(semestersRes));
       if (!formsRes.ok) return setError(await errorMessage(formsRes));
@@ -45,7 +55,15 @@ export default function RecruitmentPage() {
       const forms = (await formsRes.json()).items.sort(
         (a, b) => FORM_ORDER.indexOf(a.key) - FORM_ORDER.indexOf(b.key)
       );
-      setData({ semester, forms, interested: (await interestedRes.json()).total });
+      const totals = await Promise.all(
+        tabResponses.map(async (res) => (res.ok ? (await res.json()).total : 0))
+      );
+      setData({
+        semester,
+        forms,
+        interested: (await interestedRes.json()).total,
+        tabs: { exec: totals[0] ?? 0, project: totals[1] ?? 0, education: totals[2] ?? 0 },
+      });
       setError(null);
     } catch {
       setError("Couldn't reach the server. Check your connection and refresh.");
@@ -82,7 +100,6 @@ export default function RecruitmentPage() {
 
   const stage = recruitingStage(data.semester, data.forms);
   const copy = RECRUITING_STAGE_COPY[stage];
-  const byKey = (key: string) => data.forms.find((form) => form.key === key);
   const unscored = data.forms.reduce((sum, form) => sum + form.unscoredCount, 0);
 
   return (
@@ -115,14 +132,24 @@ export default function RecruitmentPage() {
         </div>
       </section>
 
+      <p>
+        <Link
+          href="/recruitment/applications"
+          className="text-sm font-semibold text-navy hover:underline"
+        >
+          Review applications →
+        </Link>
+      </p>
+
       <section aria-labelledby="counts-heading">
         <h2 id="counts-heading" className="text-lg font-semibold text-navy">
           At a glance
         </h2>
-        <dl className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <dl className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-5">
           <Tile label="Interested list" value={data.interested} />
-          <Tile label="New-member applications" value={byKey("new_member")?.submissionCount ?? 0} />
-          <Tile label="Exec applications" value={byKey("exec")?.submissionCount ?? 0} />
+          <Tile label="Exec applications" value={data.tabs.exec} />
+          <Tile label="Project applications" value={data.tabs.project} />
+          <Tile label="Education applications" value={data.tabs.education} />
           <Tile label="Not scored yet" value={unscored} />
         </dl>
       </section>
