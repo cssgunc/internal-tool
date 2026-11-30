@@ -16,3 +16,4 @@ export * from "./projects";
 export * from "./redirect";
 export * from "./semesters";
 export * from "./email-templates";
+export * from "./applications";
