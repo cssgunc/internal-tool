@@ -10,6 +10,12 @@ import {
   type FormSection,
   type ValidationErrors,
 } from "@internal-tool/shared";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 
 interface FormRendererProps {
   definition: FormDefinition;
@@ -158,12 +164,6 @@ export function FormRenderer({
     const value = typeof answer === "string" || typeof answer === "number" ? String(answer) : "";
     const hasError = Boolean(errors[field.id]);
     const errorId = `${field.id}-error`;
-    const baseClasses =
-      "mt-1 block w-full rounded-lg border px-3.5 py-2.5 text-base text-neutral-900 transition-colors focus:outline-none";
-    const statusClasses = hasError
-      ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-      : "border-neutral-300 focus:border-navy focus:ring-1 focus:ring-navy";
-
     const commonProps = {
       id: field.id,
       name: field.id,
@@ -171,12 +171,13 @@ export function FormRenderer({
       "aria-required": field.required,
       "aria-invalid": hasError,
       "aria-describedby": hasError ? errorId : undefined,
-      className: `${baseClasses} ${statusClasses}`,
+      // shadcn inputs style aria-invalid themselves.
+      className: "mt-1.5 h-10 text-base md:text-sm",
     };
 
     if (field.type === "short_text" || field.type === "email" || field.type === "url") {
       return (
-        <input
+        <Input
           {...commonProps}
           type={field.type === "short_text" ? "text" : field.type}
           maxLength={field.maxLength}
@@ -188,7 +189,7 @@ export function FormRenderer({
 
     if (field.type === "number") {
       return (
-        <input
+        <Input
           {...commonProps}
           type="number"
           inputMode="numeric"
@@ -207,8 +208,9 @@ export function FormRenderer({
     if (field.type === "long_text") {
       return (
         <>
-          <textarea
+          <Textarea
             {...commonProps}
+            className="mt-1.5 text-base md:text-sm"
             rows={4}
             maxLength={field.maxLength}
             value={value}
@@ -238,24 +240,22 @@ export function FormRenderer({
           className="mt-2 space-y-2"
         >
           {field.options?.map((option) => (
-            <label key={option} className="flex items-center gap-2 text-sm text-neutral-800">
-              <input
-                type="checkbox"
+            <Label key={option} className="font-normal">
+              <Checkbox
                 name={field.id}
                 value={option}
                 checked={selected.includes(option)}
-                onChange={(e) =>
+                onCheckedChange={(checked) =>
                   handleFieldChange(
                     field.id,
-                    e.target.checked
+                    checked === true
                       ? [...selected, option]
                       : selected.filter((item) => item !== option)
                   )
                 }
-                className="h-4 w-4 rounded border-neutral-300 accent-navy"
               />
               {optionLabel(field, option)}
-            </label>
+            </Label>
           ))}
         </div>
       );
@@ -298,18 +298,19 @@ export function FormRenderer({
 
     if (field.type === "select") {
       return (
-        <select
+        <NativeSelect
           {...commonProps}
+          className="mt-1.5 w-full"
           value={value}
           onChange={(e) => handleFieldChange(field.id, e.target.value)}
         >
-          <option value="">Select an option</option>
+          <NativeSelectOption value="">Select an option</NativeSelectOption>
           {field.options?.map((option) => (
-            <option key={option} value={option}>
+            <NativeSelectOption key={option} value={option}>
               {optionLabel(field, option)}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       );
     }
 
@@ -353,13 +354,10 @@ export function FormRenderer({
                       {required}
                     </p>
                   ) : (
-                    <label
-                      htmlFor={field.id}
-                      className="block text-sm font-medium text-neutral-800"
-                    >
+                    <Label htmlFor={field.id} className="block">
                       {field.label}
                       {required}
-                    </label>
+                    </Label>
                   )}
                   {renderFieldInput(field)}
                   {errors[field.id] && (
@@ -378,21 +376,18 @@ export function FormRenderer({
 
       <div className="flex gap-3">
         {mode === "paged" && currentPage > 0 && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="lg"
             onClick={() => setPage(currentPage - 1)}
-            className="rounded-lg border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 shadow-sm hover:bg-neutral-50 focus:ring-2 focus:ring-navy focus:ring-offset-2 focus:outline-none"
           >
             Back
-          </button>
+          </Button>
         )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="flex-1 rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy/90 focus:ring-2 focus:ring-navy focus:ring-offset-2 focus:outline-none disabled:opacity-60"
-        >
+        <Button type="submit" size="lg" disabled={submitting} className="flex-1">
           {!isLastPage ? "Next" : submitting ? "Submitting…" : submitLabel}
-        </button>
+        </Button>
       </div>
 
       {submittedPayload && (

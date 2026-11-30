@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 
 // The centered card the public pages use for success, closed and error states
 // (Figma: Interest check-in Success / Generic error).
@@ -27,26 +28,28 @@ export function PublicStatusCard({
 }) {
   const { ring, path } = TONES[tone];
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-sm md:p-8">
-      <div
-        className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ${ring}`}
-      >
-        <svg
-          className="h-8 w-8"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth="2"
-          stroke="currentColor"
-          aria-hidden="true"
+    <Card className="text-center">
+      <CardContent className="p-6 md:p-8">
+        <div
+          className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ${ring}`}
         >
-          <path strokeLinecap="round" strokeLinejoin="round" d={path} />
-        </svg>
-      </div>
-      <h1 className="text-2xl font-bold text-navy">{title}</h1>
-      <div className="mt-2 text-neutral-600">{children}</div>
-      {actions && (
-        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">{actions}</div>
-      )}
-    </div>
+          <svg
+            className="h-8 w-8"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth="2"
+            stroke="currentColor"
+            aria-hidden="true"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d={path} />
+          </svg>
+        </div>
+        <h1 className="text-2xl font-bold text-navy">{title}</h1>
+        <div className="mt-2 text-neutral-600">{children}</div>
+        {actions && (
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">{actions}</div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PublicFormKey, PublicFormResponse, ValidationErrors } from "@internal-tool/shared";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { FormRenderer } from "./FormRenderer";
 import { PublicStatusCard } from "./PublicStatusCard";
@@ -25,9 +27,6 @@ const INTROS: Record<PublicFormKey, { heading: string; blurb: string }> = {
     blurb: "Apply for a position on the CSSG executive team. Keep each answer under 150 words.",
   },
 };
-
-const buttonClass =
-  "rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy/90 focus:ring-2 focus:ring-navy focus:ring-offset-2 focus:outline-none";
 
 // A public application (TDD 2.3 Forms): loads the open form, renders it a section at a
 // time, and submits it with Turnstile and the honeypot (TDD 3 Public Forms).
@@ -126,9 +125,9 @@ export function ApplicationForm({ formKey }: { formKey: PublicFormKey }) {
               opens.
             </p>
             <div className="mt-6">
-              <Link href="/checkin" className={buttonClass}>
-                Join the Interested list
-              </Link>
+              <Button asChild size="lg">
+                <Link href="/checkin">Join the Interested list</Link>
+              </Button>
             </div>
           </PublicStatusCard>
         )}
@@ -138,16 +137,16 @@ export function ApplicationForm({ formKey }: { formKey: PublicFormKey }) {
             tone="error"
             title="Something went wrong"
             actions={
-              <button
+              <Button
                 type="button"
-                className={buttonClass}
+                size="lg"
                 onClick={() => {
                   setState({ status: "loading" });
                   setAttempt((n) => n + 1);
                 }}
               >
                 Try again
-              </button>
+              </Button>
             }
           >
             <p>{state.message}</p>
@@ -177,12 +176,9 @@ export function ApplicationForm({ formKey }: { formKey: PublicFormKey }) {
               )}
             </div>
             {generalError && (
-              <div
-                role="alert"
-                className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-              >
-                {generalError}
-              </div>
+              <Alert variant="destructive" className="mb-6">
+                <AlertDescription>{generalError}</AlertDescription>
+              </Alert>
             )}
             <FormRenderer
               definition={state.form.definition}
