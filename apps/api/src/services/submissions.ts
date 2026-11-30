@@ -20,7 +20,7 @@ import {
 } from "../db/schema";
 import { isUniqueConstraintViolation } from "../lib/db-errors";
 import { ApiError } from "../lib/errors";
-import { memberForSubmission } from "./applicant-members";
+import { memberForSubmission, releaseSelectedMember } from "./applicant-members";
 import { diffChanges, recordAudit } from "./audit";
 import type { AuditActor } from "./audit";
 import { resolveSemesterId } from "./forms";
@@ -324,6 +324,7 @@ export async function setExecStatus(
     const [row] = await tx
       .select({
         id: submissions.id,
+        semesterId: submissions.semesterId,
         status: submissions.status,
         formKey: forms.key,
         execRoundDoneAt: semesters.execRoundDoneAt,
@@ -359,8 +360,18 @@ export async function setExecStatus(
       .where(eq(submissions.id, id));
 
     let memberId = row.memberId;
+    let removedPositions: string[] = [];
     if (status === "selected") {
       memberId = (await memberForSubmission(tx, row, actor)).memberId;
+    } else if (row.status === "selected" && row.memberId) {
+      // Moving away from Selected undoes it, so they can't keep an exec position while
+      // getting the rejection email.
+      ({ removedPositions } = await releaseSelectedMember(
+        tx,
+        { id: row.id, semesterId: row.semesterId, memberId: row.memberId },
+        actor
+      ));
+      memberId = null;
     }
     await recordAudit(
       {
@@ -368,7 +379,10 @@ export async function setExecStatus(
         action: "submission.status",
         targetType: "submission",
         targetId: id,
-        changes: diffChanges({ status: row.status, memberId: row.memberId }, { status, memberId }),
+        changes: diffChanges(
+          { status: row.status, memberId: row.memberId, removedPositions: [] },
+          { status, memberId, removedPositions }
+        ),
       },
       tx
     );

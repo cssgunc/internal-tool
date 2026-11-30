@@ -191,6 +191,20 @@ describe.skipIf(!env.DATABASE_URL)("reviewing applications", () => {
     expect(entry?.changes?.rolePreference).toEqual({ old: "backend", new: "frontend" });
   });
 
+  it("clears an optional answer sent as null", async () => {
+    const response = await exec.request(`/api/v1/submissions/${ids.proj}`, {
+      method: "PATCH",
+      ...json({ answers: { minors: "Music" } }),
+    });
+    expect(((await response.json()) as SubmissionDetail).answers.minors).toBe("Music");
+    const cleared = await exec.request(`/api/v1/submissions/${ids.proj}`, {
+      method: "PATCH",
+      ...json({ answers: { minors: null } }),
+    });
+    expect(cleared.status).toBe(200);
+    expect(((await cleared.json()) as SubmissionDetail).answers.minors).toBeUndefined();
+  });
+
   it("moves an exec application through its statuses and links a member on Selected", async () => {
     const setStatus = (status: string) =>
       exec.request(`/api/v1/submissions/${ids.exec}/status`, {
