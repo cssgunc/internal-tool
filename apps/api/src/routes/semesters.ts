@@ -8,8 +8,7 @@ import { z } from "zod";
 import { errorResponse } from "../lib/errors";
 import type { AppEnv } from "../lib/session";
 import { validate } from "../lib/validation";
-import { requireAccess } from "../middleware/access";
-import { loadMember } from "../middleware/load-member";
+import { requireAccess, requireSignedIn } from "../middleware/access";
 import {
   createSemester,
   listSemesters,
@@ -20,23 +19,15 @@ import {
 const semesterIdSchema = z.uuid();
 
 export const semesters = new Hono<AppEnv>()
-  .get("/", validate("query", pageQuerySchema), async (c) => {
-    // TODO(auth): Minimum access is member (TDD 3.2).
+  .get("/", requireSignedIn, validate("query", pageQuerySchema), async (c) => {
     return c.json(await listSemesters(c.req.valid("query")), 200);
   })
-  .post(
-    "/",
-    loadMember,
-    requireAccess("superuser"),
-    validate("json", createSemesterSchema),
-    async (c) => {
-      const created = await createSemester(c.req.valid("json"));
-      return c.json(created, 201);
-    }
-  )
+  .post("/", requireAccess("superuser"), validate("json", createSemesterSchema), async (c) => {
+    const created = await createSemester(c.req.valid("json"));
+    return c.json(created, 201);
+  })
   .patch(
     "/:id",
-    loadMember,
     requireAccess("superuser"),
     validate("json", updateSemesterDatesSchema),
     async (c) => {
@@ -55,7 +46,7 @@ export const semesters = new Hono<AppEnv>()
       return c.json(updated, 200);
     }
   )
-  .post("/:id/make-current", loadMember, requireAccess("superuser"), async (c) => {
+  .post("/:id/make-current", requireAccess("superuser"), async (c) => {
     const id = c.req.param("id");
 
     if (!semesterIdSchema.safeParse(id).success) {

@@ -12,10 +12,12 @@ import type { db } from "../db";
 import { memberPositions, positions, projects } from "../db/schema";
 import { DrizzleQueryError, eq } from "drizzle-orm";
 import { diffChanges, recordAudit } from "./audit";
+import type { AuditActor } from "./audit";
 import type { AuditEntry } from "./audit";
 
 type Database = typeof db;
-type AssignmentCaller = { isSuperuser: boolean };
+// Who is assigning: superusers may assign exec-granting positions (TDD 2.1).
+export type AssignmentCaller = { isSuperuser: boolean; actor?: AuditActor };
 
 type AssignmentPosition = {
   id: string;
@@ -416,10 +418,10 @@ export function createProjectsService(store?: ProjectsStore) {
             semesterId: input.semesterId,
             projectId: input.projectId ?? null,
             devSubrole: input.devSubrole ?? null,
-            assignedBy: null,
+            assignedBy: caller.actor?.memberId ?? null,
           });
-          // TODO(auth): pass the signed-in member as the audit actor; until then it's System.
           await tx.recordAudit({
+            actor: caller.actor,
             action: "position.assign",
             targetType: "member_position",
             targetId: assigned.id,
@@ -445,8 +447,8 @@ export function createProjectsService(store?: ProjectsStore) {
         if (!(await assignment.remove())) {
           throw new ApiError(404, "NOT_FOUND", "Position assignment not found.");
         }
-        // TODO(auth): pass the signed-in member as the audit actor; until then it's System.
         await assignment.recordAudit({
+          actor: caller.actor,
           action: "position.remove",
           targetType: "member_position",
           targetId: id,

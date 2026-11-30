@@ -2,11 +2,14 @@ import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { TransactionRollbackError } from "drizzle-orm";
 import { semesterListSchema } from "@internal-tool/shared";
 import type { ErrorResponse, SemesterList } from "@internal-tool/shared";
-import { app } from "../src/app";
+import { PROJECT_MEMBER, appAs } from "./helpers/members";
 import type { db } from "../src/db";
 import { semesters } from "../src/db/schema";
 import { env } from "../src/env";
 import * as service from "../src/services/semesters";
+
+// Any signed-in member can list semesters (TDD 3.2).
+const app = appAs(PROJECT_MEMBER);
 
 // Fake data, newest first, the way the service returns it. Stubbing the service
 // keeps these route tests running without a database (CI has none).

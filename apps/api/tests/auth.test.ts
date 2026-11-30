@@ -119,7 +119,15 @@ describe("auth", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(meResponseSchema.safeParse(body).success).toBe(true);
-    expect(body).toEqual({ id: expect.any(String), email, name });
+    // A login with no member record has no access role (TDD 2.1).
+    expect(body).toEqual({
+      id: expect.any(String),
+      email,
+      name,
+      member: null,
+      accessRole: null,
+      positions: [],
+    });
   });
 
   it("GET /me returns 401 UNAUTHORIZED when signed out", async () => {

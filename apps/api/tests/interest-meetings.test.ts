@@ -14,7 +14,7 @@ import type {
 import { hc } from "hono/client";
 import type { InferRequestType, InferResponseType } from "hono/client";
 import type { api as webApi } from "../../web/src/lib/api";
-import { createApp } from "../src/app";
+import { EXEC_MEMBER, appAs } from "./helpers/members";
 import type { AppType } from "../src/app";
 import type { interestMeetings } from "../src/db/schema";
 import { createInterestMeetingService } from "../src/services/interest-meetings";
@@ -61,7 +61,7 @@ function setup(
     },
   };
   const service = createInterestMeetingService(store, "https://cssg.example");
-  const app = createApp({ meetingService: service });
+  const app = appAs(EXEC_MEMBER, { meetingService: service });
   const client = hc<AppType>("http://localhost", { fetch: app.request.bind(app) });
   return { app, client, meetings, audits, service, store };
 }
@@ -82,7 +82,7 @@ describe("interest meeting endpoints", () => {
     expect(meeting.semesterId).toBe(semesterId);
     expect(meeting.title).toBe("Interest meeting");
     expect(meeting.startsAt).toEqual(new Date("2026-10-28T23:00:00Z"));
-    expect(meeting.createdBy).toBeUndefined();
+    expect(meeting.createdBy).toBe(EXEC_MEMBER.id);
     expect(meeting.checkinToken).toMatch(/^[a-f0-9]{64}$/);
     expect(parsed.checkinUrl).toBe(`https://cssg.example/checkin/${meeting.checkinToken}`);
     expect(parsed.qrSvg).toContain("<svg");
@@ -90,14 +90,14 @@ describe("interest meeting endpoints", () => {
     expect(parsed.qrSvg).toContain("viewBox");
   });
 
-  it("logs the creation in the audit log as System, without the check-in token", async () => {
+  it("logs the creation as the signed-in exec, without the check-in token", async () => {
     const { client, meetings, audits } = setup();
     const res = await client.api.v1["interest-meetings"].$post({ json: request });
     expect(res.status).toBe(201);
     const meeting = meetings[0]!;
     expect(audits).toEqual([
       {
-        actor: undefined,
+        actor: { memberId: EXEC_MEMBER.id, label: "Test Exec" },
         action: "interest_meeting.create",
         targetType: "interest_meeting",
         targetId: meeting.id,
@@ -109,6 +109,7 @@ describe("interest meeting endpoints", () => {
       },
     ]);
     expect(JSON.stringify(audits)).not.toContain(meeting.checkinToken);
+    expect(meeting.createdBy).toBe(EXEC_MEMBER.id);
   });
 
   it("saves no meeting when its audit entry can't be written", async () => {

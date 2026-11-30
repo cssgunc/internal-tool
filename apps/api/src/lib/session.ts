@@ -2,6 +2,7 @@ import { getSessionCookie } from "better-auth/cookies";
 import { createMiddleware } from "hono/factory";
 import { getAuth } from "./auth";
 import type { AuthSession, AuthUser } from "./auth";
+import type { AccessMember } from "../middleware/access";
 
 // What every /api/v1 route can read with c.get("user") / c.get("session").
 // Both are null when nobody is signed in.
@@ -9,6 +10,8 @@ export type AppEnv = {
   Variables: {
     user: AuthUser | null;
     session: AuthSession | null;
+    // The active member for the signed-in user, set by loadMember (undefined if none).
+    member?: AccessMember;
   };
 };
 

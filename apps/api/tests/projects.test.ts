@@ -8,7 +8,7 @@ import {
   projectSchema,
 } from "@internal-tool/shared";
 import { eq, inArray } from "drizzle-orm";
-import { createApp } from "../src/app";
+import { EXEC_MEMBER, SUPERUSER_MEMBER, appAs } from "./helpers/members";
 import { env } from "../src/env";
 import { ApiError } from "../src/lib/errors";
 import type { AuditEntry } from "../src/services/audit";
@@ -223,9 +223,8 @@ function setup(options: { isSuperuser?: boolean; assignments?: MemberPosition[] 
   };
 
   const service = createProjectsService(store);
-  const app = createApp({
+  const app = appAs(options.isSuperuser === false ? EXEC_MEMBER : SUPERUSER_MEMBER, {
     projectsService: service,
-    assignmentCaller: () => ({ isSuperuser: options.isSuperuser ?? true }),
   });
   return { app, assignments, audits, projectRows };
 }
@@ -475,6 +474,7 @@ describe("member position endpoints", () => {
     };
     expect(audits).toEqual([
       {
+        actor: { memberId: SUPERUSER_MEMBER.id, label: "Test Superuser" },
         action: "position.assign",
         targetType: "member_position",
         targetId: created.id,
@@ -484,6 +484,7 @@ describe("member position endpoints", () => {
 
     await app.request(`/api/v1/member-positions/${created.id}`, { method: "DELETE" });
     expect(audits[1]).toEqual({
+      actor: { memberId: SUPERUSER_MEMBER.id, label: "Test Superuser" },
       action: "position.remove",
       targetType: "member_position",
       targetId: created.id,

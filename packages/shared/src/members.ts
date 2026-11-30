@@ -110,3 +110,12 @@ export type UpdateMemberRequest = z.infer<typeof updateMemberRequestSchema>;
 export type UpdateMemberProfileRequest = z.infer<typeof updateMemberProfileRequestSchema>;
 export type Member = z.infer<typeof memberSchema>;
 export type MemberList = z.infer<typeof memberListSchema>;
+
+// POST /members/:id/invite. emailSent is false when the provider rejected the email;
+// the link was still created, so exec can resend.
+export const inviteMemberResponseSchema = z.object({
+  id: z.uuid(),
+  invitedAt: z.iso.datetime({ offset: true }),
+  emailSent: z.boolean(),
+});
+export type InviteMemberResponse = z.infer<typeof inviteMemberResponseSchema>;

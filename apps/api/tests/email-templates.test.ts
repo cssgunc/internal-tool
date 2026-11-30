@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { EMAIL_KINDS } from "@internal-tool/shared";
 import { z } from "zod";
-import { app } from "../src/app";
+import { EXEC_MEMBER, appAs, ensureTestMembers } from "./helpers/members";
 import { env } from "../src/env";
+
+const app = appAs(EXEC_MEMBER);
 
 const BASE = "/api/v1/email-templates";
 
@@ -175,6 +177,7 @@ describe.skipIf(!env.DATABASE_URL)("Email template endpoints", () => {
   }
 
   beforeAll(async () => {
+    await ensureTestMembers();
     const { db, auditLog, emailTemplates } = await database();
     const { seedEmailTemplates } = await import("../src/db/seed-email-templates");
     await seedEmailTemplates(db);

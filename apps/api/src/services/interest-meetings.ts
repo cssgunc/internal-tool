@@ -72,8 +72,7 @@ export function createInterestMeetingService(
   }
 
   return {
-    // Without an actor, the audit entry is logged as System. TODO(auth): the route
-    // passes the signed-in member once sessions are linked to members.
+    // The route passes the signed-in exec; without an actor the entry is logged as System.
     async createMeeting(
       request: CreateInterestMeetingRequest,
       actor?: AuditActor | null
@@ -96,7 +95,11 @@ export function createInterestMeetingService(
           errorCorrectionLevel: "M",
           margin: 2,
         });
-        const { id } = await store.insertMeeting({ ...meeting, checkinToken });
+        const { id } = await store.insertMeeting({
+          ...meeting,
+          checkinToken,
+          createdBy: actor?.memberId ?? null,
+        });
         await store.recordAudit({
           actor,
           action: "interest_meeting.create",

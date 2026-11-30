@@ -23,24 +23,26 @@ import { createProjectsService } from "./services/projects";
 import type { ProjectsService } from "./services/projects";
 import { createProjectRoutes } from "./routes/projects";
 import { createMemberPositionRoutes } from "./routes/member-positions";
-import type { AssignmentCaller } from "./routes/member-positions";
+import { loadMember } from "./middleware/load-member";
 
 // All API routes live under /api/v1 (TDD 3.2). Better Auth mounts its own routes
 // under /api/auth. Every /api/v1 route gets the signed-in user (or null) from
-// sessionMiddleware.
+// sessionMiddleware and their active member record (or undefined) from loadMember;
+// each route then declares its minimum access with requireAccess / requireSignedIn.
 // Add each new resource as its own file in src/routes and chain it here.
 // Tests create an isolated instance so test routes exercise the real error setup.
 export function createApp({
   meetingService = createInterestMeetingService(),
   interestService = createInterestService(),
   projectsService = createProjectsService(),
-  assignmentCaller = () => ({ isSuperuser: false }),
+  memberLoader = loadMember,
   interestLimiter,
 }: {
   meetingService?: InterestMeetingService;
   interestService?: InterestService;
   projectsService?: ProjectsService;
-  assignmentCaller?: () => AssignmentCaller;
+  // Tests swap in fixedMember(...) to make requests as a given member.
+  memberLoader?: MiddlewareHandler;
   interestLimiter?: MiddlewareHandler;
 } = {}) {
   return new Hono<AppEnv>()
@@ -49,12 +51,13 @@ export function createApp({
     .route("/api/auth", authRoutes)
     .basePath("/api/v1")
     .use(sessionMiddleware)
+    .use(memberLoader)
     .route("/health", health)
     .route("/semesters", semesters)
     .route("/me", me)
     .route("/members", members)
     .route("/projects", createProjectRoutes(projectsService))
-    .route("/", createMemberPositionRoutes(projectsService, assignmentCaller))
+    .route("/", createMemberPositionRoutes(projectsService))
     .route("/interest-meetings", createInterestMeetingRoutes(meetingService))
     .route("/public/checkin", createPublicCheckinRoutes(meetingService))
     .route("/public/interest", createPublicInterestRoutes(interestService, interestLimiter))

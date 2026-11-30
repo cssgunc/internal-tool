@@ -10,6 +10,7 @@ import { Hono } from "hono";
 import { ApiError } from "../lib/errors";
 import type { AppEnv } from "../lib/session";
 import { validate } from "../lib/validation";
+import { currentMember, hasAccess, requireAccess, requireSignedIn } from "../middleware/access";
 import type { ProjectsService } from "../services/projects";
 import { z } from "zod";
 
@@ -24,22 +25,34 @@ function routeId(value: string): string {
 
 export function createProjectRoutes(service: ProjectsService) {
   return new Hono<AppEnv>()
-    .get("/", validate("query", projectListQuerySchema), async (c) => {
-      // TODO(auth): require at least Project Member; limit non-Exec results to the caller's project.
+    .get("/", requireSignedIn, validate("query", projectListQuerySchema), async (c) => {
+      // Exec see every project; anyone else sees only the projects they're on this
+      // semester (TDD 3.2 Projects).
       const { semesterId } = c.req.valid("query");
-      return c.json(projectListResponseSchema.parse(await service.listProjects(semesterId)), 200);
+      const member = currentMember(c);
+      let projects = await service.listProjects(semesterId);
+      if (!hasAccess(member, "exec")) {
+        const own = new Set(member.positions.map((position) => position.projectId));
+        projects = projects.filter((project) => own.has(project.id));
+      }
+      return c.json(projectListResponseSchema.parse(projects), 200);
     })
-    .post("/", validate("json", createProjectRequestSchema), async (c) => {
-      // TODO(auth): require Exec.
+    .post("/", requireAccess("exec"), validate("json", createProjectRequestSchema), async (c) => {
       return c.json(projectSchema.parse(await service.createProject(c.req.valid("json"))), 201);
     })
-    .patch("/:id", validate("json", patchProjectRequestSchema), async (c) => {
-      // TODO(auth): require Exec.
-      const id = routeId(c.req.param("id"));
-      return c.json(projectSchema.parse(await service.patchProject(id, c.req.valid("json"))), 200);
-    })
-    .delete("/:id", async (c) => {
-      // TODO(auth): require Exec.
+    .patch(
+      "/:id",
+      requireAccess("exec"),
+      validate("json", patchProjectRequestSchema),
+      async (c) => {
+        const id = routeId(c.req.param("id"));
+        return c.json(
+          projectSchema.parse(await service.patchProject(id, c.req.valid("json"))),
+          200
+        );
+      }
+    )
+    .delete("/:id", requireAccess("exec"), async (c) => {
       return c.json(
         deleteProjectResponseSchema.parse(await service.deleteProject(routeId(c.req.param("id")))),
         200

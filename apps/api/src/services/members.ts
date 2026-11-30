@@ -12,6 +12,7 @@ import type { db } from "../db";
 import { members } from "../db/schema";
 import { ApiError } from "../lib/errors";
 import { diffChanges, recordAudit } from "./audit";
+import type { AuditActor } from "./audit";
 
 type Database = Pick<typeof db, "select">;
 
@@ -108,12 +109,12 @@ function rethrowMemberWriteError(error: unknown): never {
 
 export async function createMember(
   request: CreateMemberRequest,
-  database?: Pick<typeof db, "transaction">
+  database?: Pick<typeof db, "transaction">,
+  actor?: AuditActor
 ): Promise<Member> {
   const conn = database ?? (await import("../db")).db;
   // The audit entry (TDD 2.5) is written in the same transaction, so it's saved if and
   // only if the member is.
-  // TODO(auth): pass the signed-in member as the audit actor; until then it's System.
   return conn.transaction(async (tx) => {
     // Unique constraints, including citext case folding, arbitrate concurrent inserts.
     // Leave status, privilege, auth linkage, and timestamps to their database defaults.
@@ -126,6 +127,7 @@ export async function createMember(
     const member = serializeMember(row);
     await recordAudit(
       {
+        actor,
         action: "member.create",
         targetType: "member",
         targetId: member.id,
@@ -140,10 +142,10 @@ export async function createMember(
 export async function updateMember(
   id: string,
   request: UpdateMemberRequest,
-  database?: Pick<typeof db, "transaction">
+  database?: Pick<typeof db, "transaction">,
+  actor?: AuditActor
 ): Promise<Member> {
   const conn = database ?? (await import("../db")).db;
-  // TODO(auth): pass the signed-in member as the audit actor; until then it's System.
   return conn.transaction(async (tx) => {
     // Locked so the audit entry's old values are the ones this update replaced.
     const [before] = await tx
@@ -172,7 +174,7 @@ export async function updateMember(
     const changes = diffChanges(pick(before), pick(row));
     if (Object.keys(changes).length > 0) {
       await recordAudit(
-        { action: "member.update", targetType: "member", targetId: id, changes },
+        { actor, action: "member.update", targetType: "member", targetId: id, changes },
         tx
       );
     }
