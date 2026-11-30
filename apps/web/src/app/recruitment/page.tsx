@@ -7,6 +7,12 @@ import {
   type FormSummary,
   type Semester,
 } from "@internal-tool/shared";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
 import { formatDateTime, fromLocalInput, toLocalInput } from "@/lib/datetime";
@@ -58,12 +64,9 @@ export default function RecruitmentPage() {
     return (
       <main className="mx-auto max-w-5xl px-4 py-8">
         <h1 className="text-2xl font-bold text-navy">Recruitment</h1>
-        <p
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-        >
-          {error}
-        </p>
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       </main>
     );
   }
@@ -87,15 +90,15 @@ export default function RecruitmentPage() {
       <header>
         <p className="text-sm font-medium text-neutral-500">Recruitment · {data.semester.name}</p>
         <h1 className="mt-1 text-2xl font-bold text-navy">Recruiting overview</h1>
-        <div className="mt-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">
+        <Card className="mt-4 px-5">
+          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Current stage
           </p>
           <p className="mt-1 text-lg font-semibold text-navy" data-testid="stage">
             {copy.label}
           </p>
-          <p className="mt-1 text-sm text-neutral-600">Next: {copy.next}</p>
-        </div>
+          <p className="text-sm text-muted-foreground">Next: {copy.next}</p>
+        </Card>
       </header>
 
       <section aria-labelledby="forms-heading">
@@ -129,10 +132,10 @@ export default function RecruitmentPage() {
 
 function Tile({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <dt className="text-sm text-neutral-500">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold text-navy">{value}</dd>
-    </div>
+    <Card className="gap-1 px-4 py-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-2xl font-bold text-navy">{value}</dd>
+    </Card>
   );
 }
 
@@ -172,19 +175,15 @@ function FormCard({
   const now = () => new Date().toISOString();
 
   return (
-    <article
-      className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm"
-      aria-label={form.title}
-    >
+    <Card role="article" aria-label={form.title} className="gap-0 px-5">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold text-navy">{form.title}</h3>
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-            form.isOpen ? "bg-teal/25 text-teal-800" : "bg-neutral-100 text-neutral-600"
-          }`}
+        <Badge
+          variant={form.isOpen ? "default" : "secondary"}
+          className={form.isOpen ? "bg-teal/25 text-teal-900" : undefined}
         >
           {form.isOpen ? "Open" : "Closed"}
-        </span>
+        </Badge>
       </div>
       <dl className="mt-3 space-y-1 text-sm text-neutral-600">
         <div className="flex justify-between gap-2">
@@ -204,31 +203,21 @@ function FormCard({
       {editable && !editing && (
         <div className="mt-4 flex flex-wrap gap-2">
           {form.isOpen ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => save({ closesAt: now() })}
-              className="rounded-lg bg-navy px-3 py-1.5 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-60"
-            >
+            <Button type="button" disabled={busy} onClick={() => save({ closesAt: now() })}>
               Close now
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => save({ opensAt: now(), closesAt: null })}
-              className="rounded-lg bg-navy px-3 py-1.5 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-60"
             >
               Open now
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
-          >
+          <Button type="button" variant="outline" onClick={() => setEditing(true)}>
             Reschedule
-          </button>
+          </Button>
         </div>
       )}
 
@@ -240,48 +229,40 @@ function FormCard({
             void save({ opensAt: fromLocalInput(opensAt), closesAt: fromLocalInput(closesAt) });
           }}
         >
-          <label className="block text-sm font-medium text-neutral-800">
-            Opens
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor={`${form.id}-opens`}>Opens</Label>
+            <Input
+              id={`${form.id}-opens`}
               type="datetime-local"
               value={opensAt}
               onChange={(e) => setOpensAt(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
             />
-          </label>
-          <label className="block text-sm font-medium text-neutral-800">
-            Closes (optional)
-            <input
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${form.id}-closes`}>Closes (optional)</Label>
+            <Input
+              id={`${form.id}-closes`}
               type="datetime-local"
               value={closesAt}
               onChange={(e) => setClosesAt(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm"
             />
-          </label>
+          </div>
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg bg-navy px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
-            >
+            <Button type="submit" disabled={busy}>
               Save
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-semibold text-neutral-800"
-            >
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setEditing(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className="mt-3 text-sm text-destructive">
           {error}
         </p>
       )}
-    </article>
+    </Card>
   );
 }
