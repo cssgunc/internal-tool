@@ -11,6 +11,9 @@ export const semesterSchema = z.object({
   startsOn: z.iso.date(),
   endsOn: z.iso.date(),
   isCurrent: z.boolean(),
+  // When a superuser pressed Exec round done / Recruiting done (TDD 2.3).
+  execRoundDoneAt: z.iso.datetime({ offset: true }).nullable(),
+  recruitingDoneAt: z.iso.datetime({ offset: true }).nullable(),
 });
 
 export const semesterListSchema = z.object({

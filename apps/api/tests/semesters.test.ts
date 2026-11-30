@@ -23,6 +23,8 @@ const list: SemesterList = {
       startsOn: "2026-08-17",
       endsOn: "2026-12-11",
       isCurrent: true,
+      execRoundDoneAt: null,
+      recruitingDoneAt: null,
     },
     {
       id: "0b6f4f1e-8a7e-4c55-9d3a-2f1b6c9e0a02",
@@ -32,6 +34,8 @@ const list: SemesterList = {
       startsOn: "2026-01-12",
       endsOn: "2026-05-08",
       isCurrent: false,
+      execRoundDoneAt: null,
+      recruitingDoneAt: null,
     },
   ],
   total: 2,

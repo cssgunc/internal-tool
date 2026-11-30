@@ -22,6 +22,9 @@ const routes: { method: string; path: string; level: "member" | "exec" | "superu
   { method: "POST", path: "/interest-meetings", level: "exec" },
   { method: "GET", path: "/email-templates", level: "exec" },
   { method: "PUT", path: "/email-templates/invite", level: "exec" },
+  { method: "GET", path: "/forms", level: "exec" },
+  { method: "PATCH", path: `/forms/${memberId}`, level: "superuser" },
+  { method: "GET", path: "/interest-checkins", level: "exec" },
   { method: "GET", path: "/audit-log", level: "superuser" },
   { method: "POST", path: "/semesters", level: "superuser" },
 ];

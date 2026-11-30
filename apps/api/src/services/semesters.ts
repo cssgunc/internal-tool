@@ -26,6 +26,9 @@ const semesterColumns = {
   startsOn: semesters.startsOn,
   endsOn: semesters.endsOn,
   isCurrent: semesters.isCurrent,
+  // ISO timestamps (or null) for the two recruiting buttons (TDD 2.3).
+  execRoundDoneAt: sql<string | null>`to_json(${semesters.execRoundDoneAt}) #>> '{}'`,
+  recruitingDoneAt: sql<string | null>`to_json(${semesters.recruitingDoneAt}) #>> '{}'`,
 };
 
 // Load the database only when needed so tests can supply their own transaction.
