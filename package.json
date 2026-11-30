@@ -21,6 +21,7 @@
     "db:migrate": "bun run --filter '@internal-tool/api' db:migrate",
     "db:studio": "bun run --filter '@internal-tool/api' db:studio",
     "db:seed": "bun run --filter '@internal-tool/api' db:seed",
+    "db:seed:demo": "bun run --filter '@internal-tool/api' db:seed:demo --",
     "auth:create-user": "bun run --filter '@internal-tool/api' auth:create-user"
   },
   "devDependencies": {

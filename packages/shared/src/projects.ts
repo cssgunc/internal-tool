@@ -79,3 +79,23 @@ export const deleteMemberPositionResponseSchema = z.object({
   removed: z.literal(true),
 });
 export type DeleteMemberPositionResponse = z.infer<typeof deleteMemberPositionResponseSchema>;
+
+// GET /positions (exec, TDD 3.2).
+export const positionSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  category: z.enum(["exec", "project", "education"]),
+  grantsExec: z.boolean(),
+  seatLimit: z.number().int().nullable(),
+  perProject: z.boolean(),
+  requiresAccount: z.boolean(),
+  isArchived: z.boolean(),
+});
+export const positionListQuerySchema = z.object({
+  includeArchived: z.enum(["true", "false"]).optional(),
+});
+export const positionListSchema = z.object({
+  items: z.array(positionSchema),
+  total: z.number().int().nonnegative(),
+});
+export type Position = z.infer<typeof positionSchema>;

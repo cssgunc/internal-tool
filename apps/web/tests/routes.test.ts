@@ -18,13 +18,33 @@ describe("exec routes and navigation", () => {
     fetchSpy.mockRestore();
   });
 
-  it("homepage does not contain an unauthenticated meeting creation link", () => {
+  const meResponse = (accessRole: string | null) =>
+    Response.json({
+      id: "u",
+      email: "m@example.com",
+      name: "Member",
+      member: { id: "11111111-1111-4111-8111-111111111111", label: "Member", isSuperuser: false },
+      accessRole,
+      positions: [],
+    });
+
+  it("homepage shows no meeting links to someone without exec access", async () => {
+    fetchSpy.mockResolvedValue(meResponse("project_member"));
     render(React.createElement(Home));
 
-    expect(screen.getByRole("link", { name: /join interested list/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /semesters list/i })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Welcome, Member" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /create meeting/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: /interest-meetings/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /interest meetings/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /recruitment/i })).toBeNull();
+  });
+
+  it("homepage links exec to recruiting", async () => {
+    fetchSpy.mockResolvedValue(meResponse("exec"));
+    render(React.createElement(Home));
+
+    expect(await screen.findByRole("link", { name: "Recruitment" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Interest meetings" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Semesters" })).toBeNull();
   });
 
   it("/interest-meetings performs redirect to /exec/interest-meetings", () => {

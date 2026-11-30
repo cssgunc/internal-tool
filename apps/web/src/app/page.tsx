@@ -1,33 +1,49 @@
+"use client";
+
 import Link from "next/link";
+import { navItems } from "@/lib/nav";
+import { useMe } from "@/lib/use-me";
 
+// Home: shortcuts to what the viewer's access role can use (TDD 2.1 Signing In).
 export default function Home() {
+  const me = useMe();
+  const role = me.status === "ready" ? me.me.accessRole : null;
+  const name = me.status === "ready" ? (me.me.member?.label ?? me.me.name) : null;
+  const links = navItems(role).filter((item) => item.href !== "/");
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 p-8">
-      <div>
-        <h1 className="text-3xl font-semibold text-navy">CSSG Internal Tool</h1>
-        <p className="mt-2 text-neutral-600">
-          Internal tooling and recruiting workflows for CS + Social Good at UNC.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Link
-          href="/checkin"
-          className="rounded-lg bg-navy px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-navy/90"
-        >
-          Public: Join Interested List
-        </Link>
-        <Link
-          href="/semesters"
-          className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-center text-sm font-semibold text-neutral-800 shadow-sm hover:bg-neutral-50"
-        >
-          Semesters List
-        </Link>
-      </div>
-
-      <p className="text-sm text-neutral-500">
-        API check: <code className="rounded bg-neutral-100 px-1">/api/v1/health</code>
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <h1 className="text-2xl font-bold text-navy">
+        {name ? `Welcome, ${name}` : "CSSG Internal Tool"}
+      </h1>
+      <p className="mt-2 text-neutral-600">
+        Recruiting, roster, and project management for CS + Social Good at UNC.
       </p>
+      {me.status === "ready" && role === null && (
+        <p className="mt-6 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">
+          You don&apos;t hold a position this semester yet, so there&apos;s nothing to manage here.
+          An exec can assign your position.
+        </p>
+      )}
+      {links.length > 0 && (
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+          {links
+            .flatMap((item) => [item, ...(item.children ?? [])])
+            .filter(
+              (item, index, all) => all.findIndex((other) => other.href === item.href) === index
+            )
+            .map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="block rounded-2xl border border-neutral-200 bg-white p-4 font-semibold text-navy shadow-sm hover:bg-neutral-50"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      )}
     </main>
   );
 }
