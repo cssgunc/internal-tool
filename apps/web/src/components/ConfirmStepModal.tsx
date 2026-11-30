@@ -13,6 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+// The parts of a preview the modal shows; Accept all builds one on the client.
+export type StepPreview = Pick<
+  RecruitingPreview,
+  "emails" | "blockers" | "warnings" | "notes" | "alreadyDone"
+>;
+
 // Confirmation for a recruiting button (Exec round done, Accept all, Recruiting done):
 // lists every email kind with its recipient count, and keeps Confirm disabled until the
 // preview has loaded and nothing blocks the step (TDD 2.3 Recruiting Emails).
@@ -27,12 +33,12 @@ export function ConfirmStepModal({
   title: string;
   description: string;
   confirmLabel: string;
-  loadPreview: () => Promise<RecruitingPreview>;
+  loadPreview: () => Promise<StepPreview>;
   // Returns a summary of what happened, or throws an Error with a message to show.
   onConfirm: () => Promise<string>;
   onClose: (changed: boolean) => void;
 }) {
-  const [preview, setPreview] = useState<RecruitingPreview | null>(null);
+  const [preview, setPreview] = useState<StepPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -98,6 +104,11 @@ export function ConfirmStepModal({
                     ))}
                   </ul>
                 )}
+                {(preview.notes ?? []).map((note) => (
+                  <p key={note} className="mt-3 text-sm text-neutral-700">
+                    {note}
+                  </p>
+                ))}
                 {preview.blockers.map((blocker) => (
                   <Alert key={blocker} variant="destructive">
                     <AlertDescription>{blocker}</AlertDescription>

@@ -116,6 +116,7 @@ export async function previewExecRound(
     ],
     blockers,
     warnings,
+    notes: [],
     alreadyDone: semester.execRoundDoneAt !== null,
   };
 }

@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import type { RecruitingPreview, RecruitingStage, Semester } from "@internal-tool/shared";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
-import { Button } from "@/components/ui/button";
+import { AcceptAllButton } from "./AcceptAllButton";
 import { ConfirmStepModal } from "./ConfirmStepModal";
 
 type Action = "exec_done";
@@ -15,11 +15,13 @@ export function StageActions({
   semester,
   stage,
   isSuperuser,
+  isExec,
   onChanged,
 }: {
   semester: Semester;
   stage: RecruitingStage;
   isSuperuser: boolean;
+  isExec: boolean;
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState<Action | null>(null);
@@ -47,7 +49,8 @@ export function StageActions({
   }, [semester.id]);
 
   const showExecDone = isSuperuser && !semester.execRoundDoneAt;
-  if (!showExecDone) return null;
+  const showAcceptAll = isExec && !semester.recruitingDoneAt;
+  if (!showExecDone && !showAcceptAll) return null;
 
   return (
     <section aria-labelledby="actions-heading">
@@ -65,6 +68,7 @@ export function StageActions({
             Exec round done…
           </Button>
         )}
+        {showAcceptAll && <AcceptAllButton semesterId={semester.id} onDone={onChanged} />}
       </div>
 
       {open === "exec_done" && (

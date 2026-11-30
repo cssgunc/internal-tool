@@ -17,6 +17,8 @@ export const recruitingPreviewSchema = z.object({
   blockers: z.array(z.string()),
   // Worth a look, but don't stop the step.
   warnings: z.array(z.string()),
+  // What else the step does, in plain words.
+  notes: z.array(z.string()).default([]),
   alreadyDone: z.boolean(),
 });
 export type RecruitingPreview = z.infer<typeof recruitingPreviewSchema>;
@@ -30,25 +32,6 @@ export const execRoundDoneResponseSchema = z.object({
 });
 export type ExecRoundDoneResponse = z.infer<typeof execRoundDoneResponseSchema>;
 
-// GET /semesters/:id/recruiting/sends (superuser): the recruiting emails already sent,
-// with how many the provider rejected.
-export const emailSendListSchema = z.object({
-  items: z.array(
-    z.object({
-      id: z.uuid(),
-      kind: z.enum(EMAIL_KINDS),
-      recipientCount: z.number().int(),
-      failedCount: z.number().int(),
-      sentAt: z.iso.datetime({ offset: true }),
-    })
-  ),
-  total: z.number().int(),
-});
-export type EmailSendList = z.infer<typeof emailSendListSchema>;
-
-// POST /semesters/:id/recruiting/resend (superuser): retries the failed emails.
-export const resendFailedResponseSchema = z.object({
-  retried: z.number().int(),
-  stillFailed: z.number().int(),
-});
-export type ResendFailedResponse = z.infer<typeof resendFailedResponseSchema>;
+// POST /semesters/:id/education/accept-all
+export const acceptAllResponseSchema = z.object({ accepted: z.number().int() });
+export type AcceptAllResponse = z.infer<typeof acceptAllResponseSchema>;
