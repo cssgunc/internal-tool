@@ -8,6 +8,8 @@ import {
   type FormSummary,
   type Semester,
 } from "@internal-tool/shared";
+import { EmailSendsCard } from "@/components/EmailSendsCard";
+import { StageActions } from "@/components/StageActions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -153,6 +155,16 @@ export default function RecruitmentPage() {
           <Tile label="Not scored yet" value={unscored} />
         </dl>
       </section>
+
+      <StageActions
+        semester={data.semester}
+        stage={stage}
+        isSuperuser={isSuperuser}
+        onChanged={() => void load()}
+      />
+      {isSuperuser && (
+        <EmailSendsCard semesterId={data.semester.id} refreshKey={data.semester.execRoundDoneAt} />
+      )}
     </main>
   );
 }

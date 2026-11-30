@@ -3,6 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { InviteMemberResponse } from "@internal-tool/shared";
 import type { db } from "../db";
 import { members } from "../db/schema";
+import type { FailedRecipient } from "../db/schema";
 import type { sendEmail } from "../email";
 import { sendTemplatedEmail } from "../email/templated";
 import type { LoadedTemplate } from "../email/templated";
@@ -138,4 +139,30 @@ export async function markActivated(userId: string, now = new Date()): Promise<v
     .update(members)
     .set({ activatedAt: now })
     .where(and(eq(members.userId, userId), isNull(members.activatedAt)));
+}
+
+// Creates logins and sends invites to accepted applicants after a recruiting step
+// commits. Returns the ones the provider rejected, for email_sends.failed_recipients.
+export async function sendInviteBatch(
+  invitees: readonly {
+    memberId: string;
+    applicant: Pick<InviteTarget, "email" | "firstName" | "lastName">;
+  }[],
+  options: { database: Pick<typeof db, "update">; send?: typeof sendEmail }
+): Promise<FailedRecipient[]> {
+  const failed: FailedRecipient[] = [];
+  for (const { memberId, applicant } of invitees) {
+    const userId = await ensureLogin(
+      { ...applicant, id: memberId, userId: null },
+      options.database
+    );
+    if (!(await sendInvite(userId, applicant, { send: options.send }))) {
+      failed.push({
+        email: applicant.email,
+        vars: { firstName: applicant.firstName },
+        inviteUserId: userId,
+      });
+    }
+  }
+  return failed;
 }
