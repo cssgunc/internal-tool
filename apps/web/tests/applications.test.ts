@@ -77,17 +77,27 @@ describe("Applications list", () => {
   afterEach(() => restore());
 
   it("loads the Exec tab and refetches when switching tabs", async () => {
-    const spy = mockFetch(() => Response.json({ items: [item], total: 1 }));
+    const spy = mockFetch((url) =>
+      url.includes("/semesters")
+        ? Response.json({
+            items: [{ id: "s1", isCurrent: true, recruitingDoneAt: null }],
+            total: 1,
+          })
+        : Response.json({ items: [item], total: 1 })
+    );
     restore = () => spy.mockRestore();
     render(React.createElement(ApplicationsPage));
     expect(await screen.findByText("Exa Candidate")).toBeTruthy();
     expect(screen.getByLabelText("Attended")).toBeTruthy();
-    expect(String(spy.mock.calls.at(-1)![0])).toContain("tab=exec");
+    const listCalls = () =>
+      spy.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/submissions"));
+    expect(listCalls().at(-1)).toContain("tab=exec");
 
     // Radix tabs switch on mouse down, like a real click.
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Education" }), { button: 0 });
-    await waitFor(() => expect(String(spy.mock.calls.at(-1)![0])).toContain("tab=education"));
+    await waitFor(() => expect(listCalls().at(-1)).toContain("tab=education"));
     expect(screen.getByRole("columnheader", { name: "Track" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Accept all…" })).toBeTruthy();
   });
 });
 

@@ -9,10 +9,12 @@ import {
   type SubmissionList,
 } from "@internal-tool/shared";
 import { CheckIcon, DownloadIcon, SlidersHorizontalIcon } from "lucide-react";
+import { AcceptAllButton } from "@/components/AcceptAllButton";
 import { FilterPanel, type FilterGroup } from "@/components/FilterPanel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
@@ -87,6 +89,26 @@ export default function ApplicationsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [list, setList] = useState<SubmissionList | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  // The current semester, for Accept all on the Education tab.
+  const [semester, setSemester] = useState<{ id: string; recruitingDoneAt: string | null } | null>(
+    null
+  );
+
+  useEffect(() => {
+    let ignore = false;
+    api.api.v1.semesters
+      .$get({ query: { pageSize: "200" } })
+      .then(async (res) => {
+        if (!res.ok || ignore) return;
+        const current = (await res.json()).items.find((s) => s.isCurrent);
+        if (current && !ignore) setSemester(current);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // Debounce the search box.
   useEffect(() => {
@@ -128,7 +150,7 @@ export default function ApplicationsPage() {
     return () => {
       ignore = true;
     };
-  }, [params]);
+  }, [params, reloadKey]);
 
   const exportHref = `/api/v1/submissions/export.csv?${new URLSearchParams(
     Object.fromEntries(
@@ -209,6 +231,20 @@ export default function ApplicationsPage() {
           ))}
         </TabsList>
       </Tabs>
+
+      {tab === "education" && semester && !semester.recruitingDoneAt && (
+        <Card className="mt-4 flex-row items-center justify-between gap-3 px-4 py-4">
+          <p className="text-sm text-muted-foreground">
+            Everyone on the Education track is accepted. &ldquo;Both&rdquo; applicants stay in the
+            project pool.
+          </p>
+          <AcceptAllButton
+            semesterId={semester.id}
+            primary
+            onDone={() => setReloadKey((key) => key + 1)}
+          />
+        </Card>
+      )}
 
       {error && (
         <Alert variant="destructive" className="mt-4">

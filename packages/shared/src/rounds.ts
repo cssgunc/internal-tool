@@ -17,6 +17,8 @@ export const recruitingPreviewSchema = z.object({
   blockers: z.array(z.string()),
   // Worth a look, but don't stop the step.
   warnings: z.array(z.string()),
+  // What else the step does, in plain words.
+  notes: z.array(z.string()).default([]),
   alreadyDone: z.boolean(),
 });
 export type RecruitingPreview = z.infer<typeof recruitingPreviewSchema>;
@@ -29,6 +31,10 @@ export const execRoundDoneResponseSchema = z.object({
   failed: z.number().int(),
 });
 export type ExecRoundDoneResponse = z.infer<typeof execRoundDoneResponseSchema>;
+
+// POST /semesters/:id/education/accept-all
+export const acceptAllResponseSchema = z.object({ accepted: z.number().int() });
+export type AcceptAllResponse = z.infer<typeof acceptAllResponseSchema>;
 
 // GET /semesters/:id/recruiting/sends (superuser): the recruiting emails already sent,
 // with how many the provider rejected.

@@ -23,6 +23,7 @@ const preview = (blockers: string[] = []) => ({
   ],
   blockers,
   warnings: [],
+  notes: [],
   alreadyDone: false,
 });
 
@@ -48,6 +49,7 @@ describe("Exec round done", () => {
         semester,
         stage: "exec_round",
         isSuperuser: true,
+        isExec: true,
         onChanged,
       })
     );
@@ -61,10 +63,25 @@ describe("Exec round done", () => {
         semester,
         stage: "exec_round",
         isSuperuser: false,
+        isExec: false,
         onChanged: () => {},
       })
     );
     expect(screen.queryByRole("button", { name: "Exec round done…" })).toBeNull();
+  });
+
+  it("shows other exec Accept all but not Exec round done", () => {
+    render(
+      React.createElement(StageActions, {
+        semester,
+        stage: "exec_round",
+        isSuperuser: false,
+        isExec: true,
+        onChanged: () => {},
+      })
+    );
+    expect(screen.queryByRole("button", { name: "Exec round done…" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Accept all…" })).toBeTruthy();
   });
 
   it("keeps Confirm disabled until the preview loads, then sends", async () => {

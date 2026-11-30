@@ -79,6 +79,9 @@ export default function RecruitmentPage() {
   }, [load]);
 
   const isSuperuser = me.status === "ready" && me.me.accessRole === "superuser";
+  // The API only lets exec load this page, so any loaded viewer is exec or superuser.
+  const isExec =
+    me.status === "ready" && me.me.accessRole !== null && me.me.accessRole !== "project_member";
 
   if (error) {
     return (
@@ -160,6 +163,7 @@ export default function RecruitmentPage() {
         semester={data.semester}
         stage={stage}
         isSuperuser={isSuperuser}
+        isExec={isExec}
         onChanged={() => void load()}
       />
       {isSuperuser && (
