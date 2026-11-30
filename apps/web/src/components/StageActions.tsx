@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type { RecruitingPreview, RecruitingStage, Semester } from "@internal-tool/shared";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
+import { Button } from "@/components/ui/button";
 import { ConfirmStepModal } from "./ConfirmStepModal";
 
 type Action = "exec_done";
@@ -55,17 +56,14 @@ export function StageActions({
       </h2>
       <div className="mt-3 flex flex-wrap gap-3">
         {showExecDone && (
-          <button
+          <Button
             type="button"
+            size="lg"
+            variant={stage === "exec_round" ? "default" : "outline"}
             onClick={() => setOpen("exec_done")}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-              stage === "exec_round"
-                ? "bg-navy text-white hover:bg-navy/90"
-                : "border border-neutral-300 text-neutral-800 hover:bg-neutral-50"
-            }`}
           >
             Exec round done…
-          </button>
+          </Button>
         )}
       </div>
 

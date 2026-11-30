@@ -8,7 +8,14 @@ import {
   type FormSummary,
   type Semester,
 } from "@internal-tool/shared";
+import { EmailSendsCard } from "@/components/EmailSendsCard";
 import { StageActions } from "@/components/StageActions";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
 import { formatDateTime, fromLocalInput, toLocalInput } from "@/lib/datetime";
@@ -155,6 +162,9 @@ export default function RecruitmentPage() {
         isSuperuser={isSuperuser}
         onChanged={() => void load()}
       />
+      {isSuperuser && (
+        <EmailSendsCard semesterId={data.semester.id} refreshKey={data.semester.execRoundDoneAt} />
+      )}
     </main>
   );
 }
