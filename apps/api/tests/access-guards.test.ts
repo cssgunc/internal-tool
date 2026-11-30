@@ -33,6 +33,12 @@ const routes: { method: string; path: string; level: "member" | "exec" | "superu
   { method: "PUT", path: `/submissions/${memberId}/my-review`, level: "exec" },
   { method: "GET", path: "/audit-log", level: "superuser" },
   { method: "POST", path: "/semesters", level: "superuser" },
+  {
+    method: "GET",
+    path: `/semesters/${memberId}/recruiting/preview?step=exec`,
+    level: "superuser",
+  },
+  { method: "POST", path: `/semesters/${memberId}/recruiting/exec-done`, level: "superuser" },
 ];
 
 function request(member: AccessMember | null, method: string, path: string) {

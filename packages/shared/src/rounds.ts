@@ -1,0 +1,31 @@
+import { z } from "zod";
+import { EMAIL_KINDS } from "./enums";
+
+// GET /semesters/:id/recruiting/preview (superuser): every email the step would send and
+// how many people get it, shown before confirming (TDD 2.3 Recruiting Emails).
+export const RECRUITING_STEPS = ["exec", "all"] as const;
+export type RecruitingStep = (typeof RECRUITING_STEPS)[number];
+
+export const recruitingPreviewQuerySchema = z.object({ step: z.enum(RECRUITING_STEPS) });
+
+export const recruitingPreviewSchema = z.object({
+  step: z.enum(RECRUITING_STEPS),
+  emails: z.array(
+    z.object({ kind: z.enum(EMAIL_KINDS), label: z.string(), recipientCount: z.number().int() })
+  ),
+  // Problems that stop the step; the button stays disabled until they're fixed.
+  blockers: z.array(z.string()),
+  // Worth a look, but don't stop the step.
+  warnings: z.array(z.string()),
+  alreadyDone: z.boolean(),
+});
+export type RecruitingPreview = z.infer<typeof recruitingPreviewSchema>;
+
+// POST /semesters/:id/recruiting/exec-done
+export const execRoundDoneResponseSchema = z.object({
+  execRejections: z.number().int(),
+  invited: z.number().int(),
+  // Emails the provider rejected; the round is still done.
+  failed: z.number().int(),
+});
+export type ExecRoundDoneResponse = z.infer<typeof execRoundDoneResponseSchema>;
