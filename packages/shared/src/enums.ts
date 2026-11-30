@@ -25,3 +25,35 @@ export const EMAIL_KINDS = [
   "rejection",
 ] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
+
+// Recruiting (TDD 3.1 Enums).
+export const FORM_KEYS = [
+  "interest_checkin",
+  "new_member",
+  "returning",
+  "exec",
+  "performance_review",
+  "custom",
+] as const;
+export type FormKey = (typeof FORM_KEYS)[number];
+
+export const APPLICATION_TRACKS = ["project", "education", "both"] as const;
+export type ApplicationTrack = (typeof APPLICATION_TRACKS)[number];
+
+export const ROLE_PREFERENCES = ["backend", "frontend", "fullstack", "ui"] as const;
+export type RolePreference = (typeof ROLE_PREFERENCES)[number];
+
+// Exec apps: submitted -> interviewed -> selected | not_selected.
+// New-member / returning: submitted -> accepted | rejected (set by the recruiting buttons).
+export const SUBMISSION_STATUSES = [
+  "submitted",
+  "interviewed",
+  "selected",
+  "not_selected",
+  "accepted",
+  "rejected",
+] as const;
+export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
+
+export const ASSIGNMENT_STATUSES = ["assigned", "confirmed", "dropped"] as const;
+export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];

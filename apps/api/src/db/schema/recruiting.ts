@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { members } from "./members";
 import { semesters } from "./semesters";
 
 const citext = customType<{ data: string }>({
@@ -25,9 +26,8 @@ export const interestMeetings = pgTable("interest_meetings", {
   title: text("title").notNull(),
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   checkinToken: text("checkin_token").notNull().unique(),
-  // The exec who created it. (TDD 3.1 lists an FK to members; added with the recruiting
-  // schema migration.)
-  createdBy: uuid("created_by"),
+  // The exec who created it.
+  createdBy: uuid("created_by").references(() => members.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
