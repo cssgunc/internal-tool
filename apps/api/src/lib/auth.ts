@@ -25,6 +25,12 @@ function createAuth(db: typeof Database) {
       sendResetPassword: async ({ user, url }) => {
         void sendPasswordResetEmail({ user, url });
       },
+      // An invite link is a reset token too, so this marks a member activated the first
+      // time they set a password (members.activated_at, TDD 3.1).
+      onPasswordReset: async ({ user }) => {
+        const { markActivated } = await import("../services/invites");
+        await markActivated(user.id);
+      },
     },
     // Rejects requests sent from other websites. It's on by default, but Better Auth
     // turns it off under NODE_ENV=test; setting it keeps tests as strict as production.

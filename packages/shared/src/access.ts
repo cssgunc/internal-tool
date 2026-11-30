@@ -3,6 +3,10 @@ import type { AccessRole, PositionCategory } from "./enums";
 export type AccessPosition = {
   category: PositionCategory;
   grantsExec: boolean;
+  // Set when the API loads the signed-in member's current positions; optional so the
+  // pure role check can be called with just category and grantsExec.
+  name?: string;
+  projectId?: string | null;
 };
 
 export type DeriveAccessRoleInput = {

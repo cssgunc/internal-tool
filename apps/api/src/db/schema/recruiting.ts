@@ -25,7 +25,8 @@ export const interestMeetings = pgTable("interest_meetings", {
   title: text("title").notNull(),
   startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   checkinToken: text("checkin_token").notNull().unique(),
-  // TODO(auth): populate from the exec member; add the FK when members exists.
+  // The exec who created it. (TDD 3.1 lists an FK to members; added with the recruiting
+  // schema migration.)
   createdBy: uuid("created_by"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })

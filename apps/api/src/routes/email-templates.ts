@@ -9,7 +9,9 @@ import {
 } from "@internal-tool/shared";
 
 import { emailTemplates } from "../db/schema";
+import type { AppEnv } from "../lib/session";
 import { validate } from "../lib/validation";
+import { auditActor, requireAccess } from "../middleware/access";
 import { errorResponse } from "../lib/errors";
 import { diffChanges, recordAudit } from "../services/audit";
 
@@ -19,9 +21,9 @@ async function getDatabase() {
   return (await import("../db")).db;
 }
 
-export const emailTemplateRoutes = new Hono()
-  // TODO(auth): Restrict to exec members.
-  .get("/", async (c) => {
+// Exec only (TDD 3.2).
+export const emailTemplateRoutes = new Hono<AppEnv>()
+  .get("/", requireAccess("exec"), async (c) => {
     const db = await getDatabase();
     const templates = await db.select().from(emailTemplates).orderBy(emailTemplates.kind);
 
@@ -34,8 +36,7 @@ export const emailTemplateRoutes = new Hono()
     );
   })
 
-  // TODO(auth): Restrict to exec members.
-  .put("/:kind", validate("json", updateEmailTemplateSchema), async (c) => {
+  .put("/:kind", requireAccess("exec"), validate("json", updateEmailTemplateSchema), async (c) => {
     const kind = c.req.param("kind");
 
     if (!EMAIL_KINDS.some((emailKind) => emailKind === kind)) {
@@ -72,6 +73,7 @@ export const emailTemplateRoutes = new Hono()
       return c.json(errorResponse("VALIDATION", "Invalid placeholders.", fields), 400);
     }
 
+    const actor = auditActor(c);
     const db = await getDatabase();
     // The edit and its audit entry (TDD 2.5) are saved together or not at all.
     const updated = await db.transaction(async (tx) => {
@@ -87,6 +89,7 @@ export const emailTemplateRoutes = new Hono()
           kind: validKind,
           subject,
           body,
+          updatedBy: actor.memberId,
           updatedAt: new Date(),
         })
         .onConflictDoUpdate({
@@ -94,6 +97,7 @@ export const emailTemplateRoutes = new Hono()
           set: {
             subject,
             body,
+            updatedBy: actor.memberId,
             updatedAt: new Date(),
           },
         })
@@ -102,9 +106,9 @@ export const emailTemplateRoutes = new Hono()
 
       const changes = diffChanges(before ?? null, { subject, body });
       if (Object.keys(changes).length > 0) {
-        // TODO(auth): pass the signed-in member as the audit actor; until then it's System.
         await recordAudit(
           {
+            actor,
             action: "email_template.update",
             targetType: "email_template",
             targetId: validKind,

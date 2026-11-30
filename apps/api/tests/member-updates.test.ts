@@ -9,12 +9,14 @@ import {
   updateMemberRequestSchema,
 } from "@internal-tool/shared";
 import type { ErrorResponse, Member, UpdateMemberRequest } from "@internal-tool/shared";
-import { app } from "../src/app";
+import { EXEC_MEMBER, appAs } from "./helpers/members";
 import type { AppType } from "../src/app";
 import type { api as webApi } from "../../web/src/lib/api";
 import type { db } from "../src/db";
 import { members, user } from "../src/db/schema";
 import * as service from "../src/services/members";
+
+const app = appAs(EXEC_MEMBER);
 
 const client = hc<AppType>("http://localhost", { fetch: app.request.bind(app) });
 const fakeId = "00000000-0000-4000-8000-000000000001";

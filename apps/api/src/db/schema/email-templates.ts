@@ -13,8 +13,7 @@ export const emailTemplates = pgTable("email_templates", {
 
   body: text("body").notNull(),
 
-  // NULL until someone edits it (the seed writes the defaults). TODO(auth): set from
-  // the session once sessions are linked to members.
+  // NULL until someone edits it (the seed writes the defaults); then the last editor.
   updatedBy: uuid("updated_by").references(() => members.id, { onDelete: "set null" }),
 
   createdAt: timestamp("created_at", {

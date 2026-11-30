@@ -9,7 +9,7 @@ import type {
 } from "@internal-tool/shared";
 import type { InferRequestType, InferResponseType } from "hono/client";
 import type { api as webApi } from "../../web/src/lib/api";
-import { app } from "../src/app";
+import { SUPERUSER_MEMBER, appAs } from "./helpers/members";
 import type { db } from "../src/db";
 import { auditLog, interestMeetings, semesters } from "../src/db/schema";
 import { env } from "../src/env";
@@ -19,6 +19,8 @@ import {
   createInterestMeetingStore,
 } from "../src/services/interest-meetings";
 import type { InterestMeetingStore } from "../src/services/interest-meetings";
+
+const app = appAs(SUPERUSER_MEMBER);
 
 describe("diffChanges", () => {
   it("returns only the fields that changed", () => {
