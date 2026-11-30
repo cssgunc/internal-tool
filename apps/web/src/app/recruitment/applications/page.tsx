@@ -8,11 +8,13 @@ import {
   type ApplicationTab,
   type SubmissionList,
 } from "@internal-tool/shared";
+import { CheckIcon, DownloadIcon, SlidersHorizontalIcon } from "lucide-react";
 import { AcceptAllButton } from "@/components/AcceptAllButton";
 import { FilterPanel, type FilterGroup } from "@/components/FilterPanel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
@@ -231,8 +233,8 @@ export default function ApplicationsPage() {
       </Tabs>
 
       {tab === "education" && semester && !semester.recruitingDoneAt && (
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
-          <p className="text-sm text-neutral-600">
+        <Card className="mt-4 flex-row items-center justify-between gap-3 px-4 py-4">
+          <p className="text-sm text-muted-foreground">
             Everyone on the Education track is accepted. &ldquo;Both&rdquo; applicants stay in the
             project pool.
           </p>
@@ -241,7 +243,7 @@ export default function ApplicationsPage() {
             primary
             onDone={() => setReloadKey((key) => key + 1)}
           />
-        </div>
+        </Card>
       )}
 
       {error && (

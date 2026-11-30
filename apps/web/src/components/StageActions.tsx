@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type { RecruitingPreview, RecruitingStage, Semester } from "@internal-tool/shared";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
+import { Button } from "@/components/ui/button";
 import { AcceptAllButton } from "./AcceptAllButton";
 import { ConfirmStepModal } from "./ConfirmStepModal";
 

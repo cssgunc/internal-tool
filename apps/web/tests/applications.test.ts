@@ -93,7 +93,8 @@ describe("Applications list", () => {
       spy.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/submissions"));
     expect(listCalls().at(-1)).toContain("tab=exec");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Education" }));
+    // Radix tabs switch on mouse down, like a real click.
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Education" }), { button: 0 });
     await waitFor(() => expect(listCalls().at(-1)).toContain("tab=education"));
     expect(screen.getByRole("columnheader", { name: "Track" })).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Accept all…" })).toBeTruthy();

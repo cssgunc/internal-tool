@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/api-errors";
+import { Button } from "@/components/ui/button";
 import { ConfirmStepModal, type StepPreview } from "./ConfirmStepModal";
 
 // Accept all (TDD 2.3 Education Round): any exec, at any point before Recruiting done.
@@ -48,17 +49,14 @@ export function AcceptAllButton({
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        size="lg"
+        variant={primary ? "default" : "outline"}
         onClick={() => setOpen(true)}
-        className={`rounded-lg px-4 py-2 text-sm font-semibold ${
-          primary
-            ? "bg-navy text-white hover:bg-navy/90"
-            : "border border-neutral-300 text-neutral-800 hover:bg-neutral-50"
-        }`}
       >
         Accept all…
-      </button>
+      </Button>
       {open && (
         <ConfirmStepModal
           title="Accept all Education applicants"

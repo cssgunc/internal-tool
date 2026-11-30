@@ -8,7 +8,7 @@ import { recordAudit } from "./audit";
 import type { AuditActor } from "./audit";
 
 type Database = typeof db;
-type Tx = Pick<Database, "select" | "insert" | "update">;
+type Tx = Pick<Database, "select" | "insert" | "update" | "delete">;
 
 export const EDUCATION_STUDENT = "Education Student";
 
