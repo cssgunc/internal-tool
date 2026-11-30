@@ -64,6 +64,13 @@
       "when": 1795023970622,
       "tag": "0008_curious_madame_web",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796059982158,
+      "tag": "0009_pink_rhino",
+      "breakpoints": true
     }
   ]
 }

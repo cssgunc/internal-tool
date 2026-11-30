@@ -1,6 +1,7 @@
 import { db } from "./index";
 import { positions } from "./schema/positions";
 import { seedEmailTemplates } from "./seed-email-templates";
+import { seedForms } from "./seed-forms";
 
 const positionSeeds = [
   { name: "Co-President", category: "exec", grantsExec: true, seatLimit: 2 },
@@ -37,6 +38,12 @@ const positionSeeds = [
 try {
   await db.insert(positions).values(positionSeeds).onConflictDoNothing({ target: positions.name });
   await seedEmailTemplates(db);
+  const addedForms = await seedForms(db);
+  console.log(
+    addedForms === null
+      ? "No current semester, so no recruiting forms were seeded. Make a semester current and rerun."
+      : `Seeded ${addedForms} recruiting form(s) for the current semester.`
+  );
 } finally {
   await db.$client.end();
 }
