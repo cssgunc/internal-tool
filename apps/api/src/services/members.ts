@@ -1,4 +1,4 @@
-import { and, asc, count, DrizzleQueryError, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, count, DrizzleQueryError, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import postgres from "postgres";
 import { memberSchema } from "@internal-tool/shared";
 import type {
@@ -9,7 +9,7 @@ import type {
   UpdateMemberRequest,
 } from "@internal-tool/shared";
 import type { db } from "../db";
-import { members } from "../db/schema";
+import { memberPositions, members, positions, projects, semesters } from "../db/schema";
 import { ApiError } from "../lib/errors";
 import { diffChanges, recordAudit } from "./audit";
 import type { AuditActor } from "./audit";
@@ -80,7 +80,40 @@ export async function listMembers(
     .limit(pageSize)
     .offset((page - 1) * pageSize);
   const [totals] = await conn.select({ total: count() }).from(members).where(filter);
-  return { items: rows.map(serializeMember), total: totals?.total ?? 0 };
+
+  // Current-semester positions for the members on this page.
+  const held = rows.length
+    ? await conn
+        .select({
+          memberId: memberPositions.memberId,
+          name: positions.name,
+          projectName: projects.name,
+          devSubrole: memberPositions.devSubrole,
+        })
+        .from(memberPositions)
+        .innerJoin(positions, eq(positions.id, memberPositions.positionId))
+        .innerJoin(semesters, eq(semesters.id, memberPositions.semesterId))
+        .leftJoin(projects, eq(projects.id, memberPositions.projectId))
+        .where(
+          and(
+            eq(semesters.isCurrent, true),
+            inArray(
+              memberPositions.memberId,
+              rows.map((row) => row.id)
+            )
+          )
+        )
+        .orderBy(asc(positions.name))
+    : [];
+  return {
+    items: rows.map((row) => ({
+      ...serializeMember(row),
+      positions: held
+        .filter((position) => position.memberId === row.id)
+        .map(({ name, projectName, devSubrole }) => ({ name, projectName, devSubrole })),
+    })),
+    total: totals?.total ?? 0,
+  };
 }
 
 export async function getMember(id: string, database?: Database): Promise<Member> {

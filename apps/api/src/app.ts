@@ -23,6 +23,7 @@ import { submissionRoutes } from "./routes/submissions";
 import { recruitingRoutes } from "./routes/recruiting";
 import { educationRoutes } from "./routes/education";
 import { projectPoolRoutes } from "./routes/project-pool";
+import { positionRoutes } from "./routes/positions";
 import { interestCheckinRoutes } from "./routes/interest-checkins";
 import { createInterestService } from "./services/interest";
 import type { InterestService } from "./services/interest";
@@ -74,6 +75,7 @@ export function createApp({
     .route("/public/checkin", createPublicCheckinRoutes(meetingService))
     .route("/public/interest", createPublicInterestRoutes(interestService, interestLimiter))
     .route("/public/forms", createPublicFormRoutes(applicationLimiter))
+    .route("/positions", positionRoutes)
     .route("/forms", formRoutes)
     .route("/submissions", submissionRoutes)
     .route("/interest-checkins", interestCheckinRoutes)

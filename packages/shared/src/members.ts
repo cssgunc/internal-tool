@@ -98,8 +98,17 @@ export const memberSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   updatedAt: z.iso.datetime({ offset: true }),
 });
+// Positions held in the current semester, shown on the members list.
+export const memberListPositionSchema = z.object({
+  name: z.string(),
+  projectName: z.string().nullable(),
+  devSubrole: z.enum(["backend", "frontend", "fullstack"]).nullable(),
+});
+export const memberListItemSchema = memberSchema.extend({
+  positions: z.array(memberListPositionSchema).optional(),
+});
 export const memberListSchema = z.object({
-  items: z.array(memberSchema),
+  items: z.array(memberListItemSchema),
   total: z.number().int().nonnegative(),
 });
 
@@ -110,6 +119,7 @@ export type UpdateMemberRequest = z.infer<typeof updateMemberRequestSchema>;
 export type UpdateMemberProfileRequest = z.infer<typeof updateMemberProfileRequestSchema>;
 export type Member = z.infer<typeof memberSchema>;
 export type MemberList = z.infer<typeof memberListSchema>;
+export type MemberListItem = z.infer<typeof memberListItemSchema>;
 
 // POST /members/:id/invite. emailSent is false when the provider rejected the email;
 // the link was still created, so exec can resend.

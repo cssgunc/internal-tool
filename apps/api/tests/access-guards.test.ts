@@ -27,6 +27,7 @@ const routes: { method: string; path: string; level: "member" | "exec" | "superu
   { method: "POST", path: `/submissions/${memberId}/picks`, level: "exec" },
   { method: "DELETE", path: `/submissions/${memberId}/picks/${memberId}`, level: "exec" },
   { method: "PUT", path: `/submissions/${memberId}/assignment`, level: "exec" },
+  { method: "GET", path: "/positions", level: "exec" },
   { method: "GET", path: "/forms", level: "exec" },
   { method: "PATCH", path: `/forms/${memberId}`, level: "superuser" },
   { method: "GET", path: "/interest-checkins", level: "exec" },

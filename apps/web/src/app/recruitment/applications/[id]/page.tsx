@@ -4,6 +4,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { CheckIcon, PencilIcon } from "lucide-react";
 import { isSectionVisible, type FormField, type SubmissionDetail } from "@internal-tool/shared";
+import { ExecPositionAssigner } from "@/components/ExecPositionAssigner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -141,7 +142,13 @@ export default function ApplicationDetailPage({ params }: { params: Promise<{ id
         </div>
 
         <aside className="space-y-4">
-          {detail.formKey === "exec" && <StatusControl detail={detail} onChange={setDetail} />}
+          {detail.formKey === "exec" && (
+            <StatusControl
+              detail={detail}
+              onChange={setDetail}
+              isSuperuser={me.status === "ready" && me.me.accessRole === "superuser"}
+            />
+          )}
           {/* Remounts once /me loads, so the form starts from my saved note. */}
           <MyReview key={myId ?? "me"} detail={detail} myId={myId} onChange={setDetail} />
           <Card>
@@ -280,9 +287,11 @@ function MyReview({
 function StatusControl({
   detail,
   onChange,
+  isSuperuser,
 }: {
   detail: SubmissionDetail;
   onChange: (detail: SubmissionDetail) => void;
+  isSuperuser: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -343,6 +352,9 @@ function StatusControl({
             A superuser assigns their exec position. Their account invite goes out at Exec round
             done. Moving them back removes any exec position they were given.
           </p>
+        )}
+        {detail.status === "selected" && detail.memberId && isSuperuser && (
+          <ExecPositionAssigner memberId={detail.memberId} semesterId={detail.semesterId} />
         )}
         {error && (
           <p role="alert" className="text-sm text-destructive">

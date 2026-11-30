@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { UserHeader } from "@/components/UserHeader";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,8 +11,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body className="bg-white text-neutral-900 antialiased">
-        <UserHeader />
-        {children}
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

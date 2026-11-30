@@ -1,6 +1,6 @@
 "use client";
 
-// TODO(auth): URL placement does not provide authorization; restrict meeting creation to exec and set created_by from session once auth is wired.
+// Exec only: the API checks access and records the creator (TDD 3.2).
 
 import { useState } from "react";
 import { api } from "@/lib/api";
